@@ -1,0 +1,14 @@
+{
+  "source": "Google Sheet (Passers Name)",
+  "spreadsheetId": "1v-fNx_4Aq0EaKlWIk2CSKnsaRDyr09dzM7B_-WeEb34",
+  "gid": "540755904",
+  "totalRecords": 7812,
+  "syncedAt": "2026-12-04T12:58:57.654Z",
+  "metrics": {
+    "totalPassers": 7812,
+    "secondaryCompleters": 7401,
+    "elementaryGraduates": 381,
+    "portfolioPassers": 4899,
+    "testPassers": 2883
+  }
+}

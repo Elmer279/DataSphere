@@ -1,0 +1,14 @@
+{
+  "title": "TCSD ALS DataSphere Ecosystem Synchronization Manifest",
+  "division": "Tarlac City Schools Division",
+  "reconciledAt": "2026-11-23T05:17:34.469Z",
+  "trigger": "automated_interval",
+  "layers": [
+    "frontend",
+    "backend",
+    "firebase",
+    "googledrive"
+  ],
+  "vaultFilesCount": 3,
+  "status": "SYNCHRONIZED"
+}

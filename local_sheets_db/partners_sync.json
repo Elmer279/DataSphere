@@ -1,0 +1,50 @@
+{
+  "part-001 | ALSTIG | 2026-06-25 | TCSDALS": {
+    "record_id": "part-001 | ALSTIG | 2026-06-25 | TCSDALS",
+    "action": "CREATE",
+    "payload": {
+      "no": "1",
+      "logo": "A",
+      "recordId": "001 | ALSTIG | 2026-06-25 | TCSDALS",
+      "registrationDate": "2026-06-25",
+      "organizationName": "ALSTIG",
+      "partnerType": "Community-Based Organization",
+      "address": "San Miguel, Tarlac City",
+      "status": "Active",
+      "contactPerson": "Gerry Lumba",
+      "position": "Chairman",
+      "emailAddress": "arnold.lumba@deped.gov.ph",
+      "phoneNumber": "9274448798",
+      "typeOfSupport": "Technical Training",
+      "learnersSupported": 30,
+      "yearsOfPartnership": 2,
+      "partnershipDocument": "Provisional",
+      "keyContactPerson": "Melody Anne B. Aquino"
+    },
+    "timestamp": "2026-11-24T22:27:59.306Z"
+  },
+  "part-002 | Ricafort | 2026-02-26 | TCSDALS": {
+    "record_id": "part-002 | Ricafort | 2026-02-26 | TCSDALS",
+    "action": "CREATE",
+    "payload": {
+      "no": "2",
+      "logo": "https://drive.google.com/file/d/12ryMRRMMWaFDQTSt1QcQxcp4Bz8ZpMve/view?usp=drive_link",
+      "recordId": "002 | Ricafort | 2026-02-26 | TCSDALS",
+      "registrationDate": "2026-02-26",
+      "organizationName": "Ricafort",
+      "partnerType": "Private Sector",
+      "address": "San Rafael, Tarlac City",
+      "status": "Active",
+      "contactPerson": "Raymond Ticafort",
+      "position": "CEO",
+      "emailAddress": "ricardo.morales@deped.gov.ph",
+      "phoneNumber": "93568748",
+      "typeOfSupport": "Financial",
+      "learnersSupported": 60,
+      "yearsOfPartnership": 5,
+      "partnershipDocument": "Memorandum of Agreement",
+      "keyContactPerson": "Ricardo S. Morales"
+    },
+    "timestamp": "2026-11-24T22:27:59.306Z"
+  }
+}

@@ -1,0 +1,327 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered DepEd ALS teacher, coordinator, or administrator profile",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "email": { "type": "string", "format": "email", "description": "DepEd / Google email address" },
+        "displayName": { "type": "string", "description": "Full name of the teacher or coordinator" },
+        "role": { "type": "string", "enum": ["teacher", "admin", "focal_person"], "description": "User access role" },
+        "clcName": { "type": "string", "description": "Primary Community Learning Center assignment" },
+        "district": { "type": "string", "description": "Assigned school district" },
+        "createdAt": { "type": "string", "description": "ISO timestamp of profile creation" },
+        "updatedAt": { "type": "string", "description": "ISO timestamp of last profile update" }
+      },
+      "required": ["uid", "email", "displayName", "role"]
+    },
+    "Learner": {
+      "title": "Learner",
+      "description": "DepEd ALS Learner enrolled or mapped in Community-Based Learning Centers across 79 barangays",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique learner record ID" },
+        "recordNumber": { "type": "string", "description": "Mapping order or record identifier" },
+        "lrn": { "type": "string", "description": "12-digit Learner Reference Number" },
+        "name": { "type": "string", "description": "Full name of the learner" },
+        "firstName": { "type": "string" },
+        "lastName": { "type": "string" },
+        "middleName": { "type": "string" },
+        "gender": { "type": "string", "description": "Biological sex / gender" },
+        "dateOfBirth": { "type": "string", "description": "Birthdate string" },
+        "age": { "type": "number", "description": "Learner age" },
+        "motherTongue": { "type": "string" },
+        "indigenousPeople": { "type": "string" },
+        "religion": { "type": "string" },
+        "houseNo": { "type": "string" },
+        "street": { "type": "string" },
+        "barangay": { "type": "string", "description": "Barangay residence" },
+        "city": { "type": "string" },
+        "province": { "type": "string" },
+        "district": { "type": "string" },
+        "fatherName": { "type": "string" },
+        "motherName": { "type": "string" },
+        "contactNumber": { "type": "string" },
+        "lastGradeLevelCompleted": { "type": "string" },
+        "dateMapped": { "type": "string" },
+        "interestedInALS": { "type": "string" },
+        "preferredProgram": { "type": "string" },
+        "program": { "type": "string" },
+        "status": { "type": "string" },
+        "photoUrl": { "type": "string", "description": "Learner ID photo or attachment URL" },
+        "source": { "type": "string", "description": "Source of data (google_sheets or manual)" },
+        "updatedAt": { "type": "string", "description": "ISO timestamp of sync or update" }
+      },
+      "required": ["id"]
+    },
+    "LearningCenter": {
+      "title": "LearningCenter",
+      "description": "Community Learning Center (CLC) facility profile, GPS coordinates, facilities, and photo assets",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique CLC ID (e.g. clc-1)" },
+        "name": { "type": "string", "description": "Official CLC name" },
+        "clcCode": { "type": "string", "description": "DepEd CLC Code" },
+        "district": { "type": "string", "description": "Division district assignment" },
+        "address": { "type": "string", "description": "Physical address" },
+        "lat": { "type": "number", "description": "Latitude coordinate" },
+        "lng": { "type": "number", "description": "Longitude coordinate" },
+        "teacher": { "type": "string", "description": "Assigned teacher or ALS facilitator" },
+        "psdsSupervisor": { "type": "string", "description": "Public Schools District Supervisor" },
+        "category": { "type": "string", "description": "CLC category (CBLC, SBLC, Specialized)" },
+        "type": { "type": "string", "description": "Typology level (Type 1 to Type 5)" },
+        "modality": { "type": "string", "description": "Delivery modality" },
+        "enrolled": { "type": "number", "description": "Enrolled learners count" },
+        "status": { "type": "string", "description": "Operational status" },
+        "photoUrl": { "type": "string", "description": "Primary CLC facility photo or drive image URL" },
+        "images": { "type": "string", "description": "Comma-separated or JSON list of image links" },
+        "facilities": { "type": "string", "description": "Facility amenities summary" },
+        "established": { "type": "string", "description": "Establishment date" },
+        "updatedAt": { "type": "string", "description": "ISO timestamp of last update" }
+      },
+      "required": ["id", "name"]
+    },
+    "Partner": {
+      "title": "Partner",
+      "description": "External stakeholder, institutional linkage, donor, HEI, or NGO partnership profile with logo and MOA images",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique partner identifier" },
+        "recordId": { "type": "string", "description": "Official partner registry ID code" },
+        "organizationName": { "type": "string", "description": "Name of partner entity" },
+        "partnerType": { "type": "string", "description": "Sector category (LGU, HEI, Private, NGO, etc.)" },
+        "logo": { "type": "string", "description": "Logo initials or asset key" },
+        "logoUrl": { "type": "string", "description": "Partner logo image URL or base64 data" },
+        "moaPhotoUrl": { "type": "string", "description": "Photographic proof of signed MOA or ceremonial signing" },
+        "status": { "type": "string", "description": "Partnership engagement status" },
+        "contactPerson": { "type": "string" },
+        "position": { "type": "string" },
+        "emailAddress": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "typeOfSupport": { "type": "string" },
+        "learnersSupported": { "type": "number" },
+        "yearsOfPartnership": { "type": "number" },
+        "partnershipDocument": { "type": "string" },
+        "moaValidityDate": { "type": "string" },
+        "moaRenewalStatus": { "type": "string" },
+        "moaDaysRemaining": { "type": "number" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "address": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "organizationName"]
+    },
+    "PersonnelRecord": {
+      "title": "PersonnelRecord",
+      "description": "ALS Teacher, Mobile Teacher, and Staff 201-file with profile photo",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Teacher employee number or ID" },
+        "fullName": { "type": "string", "description": "Complete teacher name" },
+        "position": { "type": "string", "description": "Plantilla designation" },
+        "district": { "type": "string", "description": "School district" },
+        "station": { "type": "string", "description": "Assigned CLC or mother school" },
+        "photoUrl": { "type": "string", "description": "Formal 2x2 ID photo URL or base64 image" },
+        "contactNumber": { "type": "string" },
+        "email": { "type": "string" },
+        "employmentStatus": { "type": "string" },
+        "serviceYears": { "type": "number" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "fullName"]
+    },
+    "PhysicalInventory": {
+      "title": "PhysicalInventory",
+      "description": "Property, Plant, and Equipment (PPE) and Learning Materials inventory record with asset photos",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Property number or barcode identifier" },
+        "article": { "type": "string", "description": "Item description" },
+        "clcName": { "type": "string", "description": "Assigned Community Learning Center" },
+        "district": { "type": "string", "description": "Assigned district" },
+        "serialNumber": { "type": "string", "description": "Equipment serial number" },
+        "quantity": { "type": "number" },
+        "condition": { "type": "string", "description": "Serviceable, Unserviceable, etc." },
+        "photoUrl": { "type": "string", "description": "Physical asset inspection photo URL or base64" },
+        "dateAcquired": { "type": "string" },
+        "unitValue": { "type": "number" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "article"]
+    },
+    "BarangayProfile": {
+      "title": "BarangayProfile",
+      "description": "Census population, literacy rate, and official barangay logo data for Tarlac City's 79 barangays",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Barangay slug or number identifier" },
+        "no": { "type": "number", "description": "Sequential barangay number (1-79)" },
+        "barangay": { "type": "string", "description": "Barangay name" },
+        "district": { "type": "string", "description": "District A, B, or Central" },
+        "classification": { "type": "string", "description": "Urban or Rural" },
+        "population": { "type": "number", "description": "Census population count" },
+        "barangayChairman": { "type": "string", "description": "Barangay Captain / Chairman" },
+        "logo": { "type": "string", "description": "Official Barangay Seal / Logo URL or base64 data" },
+        "about": { "type": "string", "description": "Brief historical background and demographic notes" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "barangay"]
+    },
+    "AppMedia": {
+      "title": "AppMedia",
+      "description": "Centralized media and image repository storing image binary data, logos, seals, photos, and assets",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Media slug key (e.g. deped-seal, tcsd-als-logo, avatar-alstein)" },
+        "title": { "type": "string", "description": "Descriptive title of the image asset" },
+        "category": { "type": "string", "description": "Image classification: institutional_logo, clc_photo, partner_logo, badge, avatar" },
+        "mimeType": { "type": "string", "description": "MIME type (image/png, image/jpeg, image/svg+xml)" },
+        "dataUrl": { "type": "string", "description": "Base64 data URI or hosted storage URL of the image" },
+        "width": { "type": "number", "description": "Native image pixel width" },
+        "height": { "type": "number", "description": "Native image pixel height" },
+        "sizeBytes": { "type": "number", "description": "File payload size in bytes" },
+        "sourceUrl": { "type": "string", "description": "Original source or Google Drive direct rendering link" },
+        "uploadedAt": { "type": "string", "description": "ISO timestamp of storage" }
+      },
+      "required": ["id", "title", "dataUrl"]
+    },
+    "AttendanceLog": {
+      "title": "AttendanceLog",
+      "description": "Digital attendance check-in / check-out log entry for ALS learner",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique log record ID" },
+        "learnerId": { "type": "string", "description": "Foreign key reference to Learner ID" },
+        "name": { "type": "string", "description": "Full name of learner at check-in" },
+        "lrn": { "type": "string", "description": "12-digit Learner Reference Number" },
+        "action": { "type": "string", "enum": ["TIME IN", "TIME OUT"], "description": "Attendance event type" },
+        "session": { "type": "string", "enum": ["Morning Session", "Afternoon Session"], "description": "School timetable session" },
+        "clc": { "type": "string", "description": "Community Learning Center where attendance was logged" },
+        "method": { "type": "string", "description": "Verification method" },
+        "timestamp": { "type": "string", "description": "ISO or formatted timestamp of event" },
+        "status": { "type": "string", "description": "Verification status" }
+      },
+      "required": ["id", "name", "lrn", "action", "session", "clc", "timestamp"]
+    },
+    "SheetCache": {
+      "title": "SheetCache",
+      "description": "Cached Google Sheets dataset synchronized into Firestore",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Cache key" },
+        "spreadsheetId": { "type": "string", "description": "Google Spreadsheet ID" },
+        "tabName": { "type": "string", "description": "Worksheet tab name" },
+        "rowCount": { "type": "number", "description": "Number of rows synced" },
+        "syncedAt": { "type": "string", "description": "ISO timestamp of sync" }
+      },
+      "required": ["id", "spreadsheetId", "tabName", "rowCount", "syncedAt"]
+    },
+    "ClassProgramSchedule": {
+      "title": "ClassProgramSchedule",
+      "description": "Weekly Schedule Timetable Matrix document for an ALS Facilitator",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Teacher name identifier or key" },
+        "teacherName": { "type": "string", "description": "Facilitator full name" },
+        "gid": { "type": "string", "description": "Google Sheets GID identifier" },
+        "clcName": { "type": "string", "description": "Primary assigned CLC" },
+        "programLevel": { "type": "string", "description": "Facilitator program scope" },
+        "lastSynced": { "type": "string", "description": "ISO timestamp of last Google Sheet sync" },
+        "updatedAt": { "type": "string", "description": "ISO timestamp of last update" }
+      },
+      "required": ["id", "teacherName"]
+    },
+    "SyncEvent": {
+      "title": "SyncEvent",
+      "description": "Continuous event-driven log synchronized across Frontend, Backend, Firebase, and Google Drive",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique event ID" },
+        "eventType": { "type": "string", "description": "Action type (CREATE, UPDATE, DELETE, SYNC_ALL, RECONCILE, DRIVE_BACKUP)" },
+        "layer": { "type": "string", "description": "Originating layer (frontend, backend, firebase, googledrive)" },
+        "entity": { "type": "string", "description": "Target entity name (learners, learning_centers, partners, etc.)" },
+        "entityId": { "type": "string" },
+        "status": { "type": "string", "description": "Event processing status" },
+        "syncedToFirebase": { "type": "boolean" },
+        "syncedToDrive": { "type": "boolean" },
+        "syncedToBackend": { "type": "boolean" },
+        "driveFileId": { "type": "string" },
+        "payloadSummary": { "type": "string" },
+        "timestamp": { "type": "string" }
+      },
+      "required": ["id", "eventType", "layer", "entity", "timestamp"]
+    },
+    "DriveSyncLog": {
+      "title": "DriveSyncLog",
+      "description": "Automated Google Drive cloud vault backup and reconciliation record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "action": { "type": "string" },
+        "fileName": { "type": "string" },
+        "fileType": { "type": "string" },
+        "itemsCount": { "type": "number" },
+        "driveFileId": { "type": "string" },
+        "status": { "type": "string" },
+        "timestamp": { "type": "string" }
+      },
+      "required": ["id", "action", "fileName", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Registered user profile documents indexed by Firebase Auth UID"
+    },
+    "/learners/{learnerId}": {
+      "schema": { "$ref": "#/entities/Learner" },
+      "description": "Enrolled ALS learners directory synced from Google Sheets and updated via Kiosk"
+    },
+    "/learning_centers/{centerId}": {
+      "schema": { "$ref": "#/entities/LearningCenter" },
+      "description": "Community Learning Centers directory, facilities, and photo assets"
+    },
+    "/partners/{partnerId}": {
+      "schema": { "$ref": "#/entities/Partner" },
+      "description": "Institutional partners, linkage profiles, logos, and MOA documentation images"
+    },
+    "/personnel_records/{personnelId}": {
+      "schema": { "$ref": "#/entities/PersonnelRecord" },
+      "description": "ALS Teacher, Mobile Teacher, and Staff 201-files with profile photos"
+    },
+    "/physical_inventories/{itemId}": {
+      "schema": { "$ref": "#/entities/PhysicalInventory" },
+      "description": "Property, Plant, and Equipment (PPE) and Learning Materials with asset photos"
+    },
+    "/barangay_profiles/{barangayId}": {
+      "schema": { "$ref": "#/entities/BarangayProfile" },
+      "description": "79 barangays of Tarlac City with census populations and official seals/logos"
+    },
+    "/app_media/{mediaId}": {
+      "schema": { "$ref": "#/entities/AppMedia" },
+      "description": "Universal media and image asset repository storing base64 and hosted images in Firebase"
+    },
+    "/attendance_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AttendanceLog" },
+      "description": "Digital attendance check-in / check-out records"
+    },
+    "/sheets_cache/{cacheId}": {
+      "schema": { "$ref": "#/entities/SheetCache" },
+      "description": "Cached Google Sheets tables synced to Firestore"
+    },
+    "/class_programs/{programId}": {
+      "schema": { "$ref": "#/entities/ClassProgramSchedule" },
+      "description": "Teacher class programs and schedule matrices"
+    },
+    "/sync_events/{eventId}": {
+      "schema": { "$ref": "#/entities/SyncEvent" },
+      "description": "Real-time audit log of automated events synchronized across Frontend, Backend, Firebase, and Google Drive"
+    },
+    "/drive_sync_logs/{logId}": {
+      "schema": { "$ref": "#/entities/DriveSyncLog" },
+      "description": "Continuous Google Drive cloud vault backup and reconciliation activity logs"
+    }
+  }
+}
