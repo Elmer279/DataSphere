@@ -801,7 +801,7 @@ app.use((req, res, next) => {
 // Construct Google Auth URL
 app.get('/api/auth/google/url', (req, res) => {
   const clientId = process.env.GOOGLE_CLIENT_ID || "695917606941-9adoai0d0fh4rq7e4jcq32nvphljf76s.apps.googleusercontent.com";
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET || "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";
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET || "";
   
   // Custom query params overrides
   const customClientId = req.query.clientId ? String(req.query.clientId).trim() : null;
@@ -855,7 +855,7 @@ app.get(['/auth/callback', '/auth/callback/'], async (req, res): Promise<any> =>
   
   try {
     let clientId = process.env.GOOGLE_CLIENT_ID || "695917606941-9adoai0d0fh4rq7e4jcq32nvphljf76s.apps.googleusercontent.com";
-    let clientSecret = process.env.GOOGLE_CLIENT_SECRET || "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";
+    let clientSecret = process.env.GOOGLE_CLIENT_SECRET || "";
     
     if (state) {
       try {

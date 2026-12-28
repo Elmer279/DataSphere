@@ -426,7 +426,7 @@ export function EnrolmentAF2View({
   const [isCreatingSheet, setIsCreatingSheet] = useState(false);
   const [sheetError, setSheetError] = useState<string | null>(null);
   const [clientId, setClientId] = useState(() => localStorage.getItem('google_custom_client_id') || '695917606941-6ujh60ml9ptml30k5sr2g27sa4djii8j.apps.googleusercontent.com');
-  const [clientSecret, setClientSecret] = useState(() => localStorage.getItem('google_custom_client_secret') || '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');
+  const [clientSecret, setClientSecret] = useState(() => localStorage.getItem('google_custom_client_secret') || '');
   const [showConfig, setShowConfig] = useState(false);
   const [isSigningIn, setIsSigningIn] = useState(false);
 
