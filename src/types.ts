@@ -38,6 +38,38 @@ export interface LearningCenter {
   maleEnrollees?: number;
   femaleEnrollees?: number;
   totalEnrollees?: number;
+  psdsSupervisor?: string;
+}
+
+export type AEAssessmentLevel = 'A&E Elementary' | 'A&E Junior High School' | 'A&E Senior High School';
+export type AEExamType = 'Paper-Based (PBT)' | 'Computer-Based (CBT)' | 'Portfolio Assessment (PPA)';
+export type AERegistrationStatus = 'Pending' | 'Verified' | 'Scheduled' | 'Completed' | 'Deferred';
+
+export interface AETestRegistration {
+  id: string;
+  registrationNo: string;
+  lrn?: string;
+  lastName: string;
+  firstName: string;
+  middleName?: string;
+  fullName: string;
+  gender: 'Male' | 'Female';
+  dateOfBirth?: string;
+  contactNumber?: string;
+  barangay?: string;
+  district: string;
+  clcName: string;
+  teacherName?: string;
+  assessmentLevel: AEAssessmentLevel;
+  schoolYear: string;
+  testingCenter?: string;
+  assessmentDate?: string;
+  examType: AEExamType;
+  status: AERegistrationStatus;
+  remarks?: string;
+  createdBy: string;
+  createdAt?: string | null;
+  updatedAt?: string | null;
 }
 
 export interface LearnerRecord {

@@ -31,7 +31,7 @@ import {
   BarChart4
 } from 'lucide-react';
 import { LearnerRecord } from '../types';
-import { ElFabriXConsole } from './ElFabriXConsole';
+import { ALSteinConsole } from './ALSteinConsole';
 
 interface RegistrationEnrolmentViewProps {
   learners: LearnerRecord[];
@@ -245,8 +245,8 @@ export function RegistrationEnrolmentView({
       {/* SUB-VIEW 1: OVERVIEW & DASHBOARD METRICS */}
       {currentSubTab === 'overview' && (
         <div className="space-y-6">
-          {/* Central Orchestrator Console: ElFabriX */}
-          <ElFabriXConsole />
+          {/* Central Orchestrator Console: ALStein */}
+          <ALSteinConsole />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             

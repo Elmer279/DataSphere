@@ -27,12 +27,12 @@ import { PartnerActivity, SEED_PARTNER_ACTIVITIES } from '../data/partnersData';
 
 interface PartnerActivityTimelineProps {
   partners: Partner[];
-  onOpenElFabriXPrompt?: (prompt: string) => void;
+  onOpenALSteinPrompt?: (prompt: string) => void;
 }
 
 export const PartnerActivityTimeline: React.FC<PartnerActivityTimelineProps> = ({ 
   partners,
-  onOpenElFabriXPrompt
+  onOpenALSteinPrompt
 }) => {
   const [activeSubTab, setActiveSubTab] = useState<'timeline' | 'moa'>('timeline');
   const [categoryFilter, setCategoryFilter] = useState<string>('All');
@@ -67,10 +67,10 @@ export const PartnerActivityTimeline: React.FC<PartnerActivityTimelineProps> = (
   }, [partners]);
 
   const handleLaunchAIPrompt = (promptText: string) => {
-    if (onOpenElFabriXPrompt) {
-      onOpenElFabriXPrompt(promptText);
+    if (onOpenALSteinPrompt) {
+      onOpenALSteinPrompt(promptText);
     } else {
-      window.dispatchEvent(new CustomEvent('open-elfabrix-prompt', { detail: { prompt: promptText } }));
+      window.dispatchEvent(new CustomEvent('open-alstein-prompt', { detail: { prompt: promptText } }));
     }
   };
 
@@ -119,7 +119,7 @@ export const PartnerActivityTimeline: React.FC<PartnerActivityTimelineProps> = (
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100 font-bold text-xs transition cursor-pointer shadow-2xs"
         >
           <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-          <span>Ask ElFabriX to summarize timeline</span>
+          <span>Ask ALStein to summarize timeline</span>
         </button>
       </div>
 
@@ -388,7 +388,7 @@ export const PartnerActivityTimeline: React.FC<PartnerActivityTimelineProps> = (
                             type="button"
                             onClick={() => handleLaunchAIPrompt(`Generate a formal DepEd Memorandum of Agreement renewal letter addressed to ${p.contactPerson}, ${p.position} of ${p.organizationName}.`)}
                             className="p-1.5 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 transition cursor-pointer"
-                            title="Draft Renewal Letter with ElFabriX AI"
+                            title="Draft Renewal Letter with ALStein AI"
                           >
                             <Bot className="w-3.5 h-3.5" />
                           </button>

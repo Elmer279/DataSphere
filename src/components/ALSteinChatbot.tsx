@@ -257,7 +257,7 @@ export function ALSteinChatbot({
 
   return (
     <>
-      {/* Floating Persistent Avatar Icon Button (Bottom Right, positioned above ElFabriX) */}
+      {/* Floating Persistent Avatar Icon Button (Bottom Right, positioned above ALStein Orchestrator) */}
       <div
         className="fixed bottom-24 right-5 z-50 flex flex-col items-end print:hidden select-none"
         id="alstein-widget-wrapper"

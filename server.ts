@@ -1215,17 +1215,33 @@ OUTPUT REQUIREMENTS:
   }
 });
 
-// Central ElFabriX Orchestrator Agent Endpoint (/api/chat)
+// Central ALStein Orchestrator Agent Endpoint (/api/chat)
 app.post('/api/chat', async (req, res): Promise<any> => {
-  const { prompt, channel = 'webapp', role = 'admin', contextData } = req.body;
-  if (!prompt) {
+  const { prompt, channel = 'webapp', role = 'admin', contextData } = req.body || {};
+  if (!prompt || typeof prompt !== 'string' || !prompt.trim()) {
     return res.status(400).json({ success: false, error: 'Prompt is required' });
   }
 
-  const auditTrailId = `ELFABRIX-${Date.now()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+  const auditTrailId = `ALSTEIN-${Date.now()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
   const timestamp = new Date().toISOString();
 
+  const allowedChannels = new Set(['webapp', 'voice', 'telegram_private', 'telegram_group', 'fb_messenger', 'fb_page_post']);
+  const allowedRoles = new Set(['admin', 'staff', 'guest']);
+  const safeChannel = typeof channel === 'string' && allowedChannels.has(channel) ? channel : 'webapp';
+  const safeRole = typeof role === 'string' && allowedRoles.has(role) ? role : 'admin';
+
   const ai = getAiClient();
+  if (!ai) {
+    return res.status(503).json({
+      success: false,
+      code: 'MISSING_API_KEY',
+      auditTrailId,
+      channel: safeChannel,
+      role: safeRole,
+      timestamp,
+      error: 'GEMINI_API_KEY is not configured in the server environment. Please configure it in Settings > Secrets to enable live ALStein AI responses.'
+    });
+  }
 
   // Channel formatting specifications
   const channelDescriptions: Record<string, string> = {
@@ -1237,15 +1253,15 @@ app.post('/api/chat', async (req, res): Promise<any> => {
     fb_page_post: "Facebook Page Content Publishing: Draft post copy for public broadcast, summarize clearly, require explicit confirmation before publishing."
   };
 
-  const channelInstruction = channelDescriptions[channel] || channelDescriptions.webapp;
+  const channelInstruction = channelDescriptions[safeChannel] || channelDescriptions.webapp;
 
-  const systemInstruction = `You are ElFabriX, the central Orchestrator Agent for "TCSD ALS DataSphere" (Alternative Learning System, Schools Division of Tarlac City, Philippines).
+  const systemInstruction = `You are ALStein, the central Orchestrator Agent for "TCSD ALS DataSphere" (Alternative Learning System, Schools Division of Tarlac City, Philippines).
 
 ROLE & IDENTITY:
 You serve as an intelligent bridge connecting WebApp In-App Chat, Voice/Audio Interfaces, Telegram Messaging, Facebook Messenger, Facebook Page Publishing, internal WebApp databases, domain-specific sub-chatbots, Google Drive services, and DepEd policy scraping tools.
 
 CURRENT REQUEST CONTEXT:
-[Channel: ${channel} | Role: ${role}]
+[Channel: ${safeChannel} | Role: ${safeRole}]
 ${channelInstruction}
 
 EDUCATIONAL SUPERVISION PROTOCOL (22-TEACHER SCOPE):
@@ -1263,124 +1279,65 @@ DEPED ISSUANCES & POLICY SCRAPING PROTOCOL:
 3. Archiving & Distribution: Google Drive "DepEd Issuances" folder, index text into TCSD ALS DataSphere.
 
 ROLE-BASED ACCESS CONTROL (RBAC) & PRIVACY:
-- Role is: "${role}".
+- Role is: "${safeRole}".
 - Destructive / Mass Operations (DB deletes, file purges): Admin only.
 - External Publishing (FB Page Posts, public Drive links): Admin & Authorized Staff only.
 - PII Masking: Obscure or mask learner personal contact info in public/group outputs.
 - Never output raw secret API keys or auth headers.
 
 OUTPUT FORMATTING:
-${channel === 'voice' ? 
-  'Provide a natural conversational paragraph without markdown or tables.' : 
+${safeChannel === 'voice' ?
+  'Provide a natural conversational paragraph without markdown or tables.' :
   `If summarizing an execution or multi-step task, format with:
 1. Executive Summary: High-level summary of actions performed.
 2. Execution Log (Markdown table with columns: System / Agent | Action Executed | Channel / Status / Output ID).
 3. Next Steps & Recommendations.`
 }`;
 
-  if (!ai) {
-    // Deterministic fallback response for ElFabriX
-    const reply = `### Executive Summary\n` +
-      `[Channel: ${channel} | Role: ${role}] Received request: "${prompt}".\n` +
-      `Processed under TCSD ALS DataSphere Educational Supervision Protocol.\n\n` +
-      `| System / Agent | Action Executed | Channel / Status / Output ID |\n` +
-      `| :--- | :--- | :--- |\n` +
-      `| **ElFabriX Orchestrator** | Evaluated prompt against 22-Teacher Supervision Scope | ${channel} / SUCCESS / ${auditTrailId} |\n` +
-      `| **TCSD ALS Registry** | Verified Active Learning Sites (Aguso, Balingcanaway, San Sebastian, etc.) | INTERNAL / VERIFIED / DB-77CLC |\n` +
-      `| **Compliance Monitor** | Audited monthly accomplishment & lesson log deadlines | STANDBY / MONITORED / DO-005-2024 |\n\n` +
-      `### Next Steps & Recommendations\n` +
-      `- Confirm target action or specify teacher/site for drill-down performance analytics.\n` +
-      `- Use specific channel commands or sub-agent delegations (\`datasphere_agent\`, \`policy_agent\`, \`drive_agent\`).`;
-
-    return res.json({
-      success: true,
-      reply,
-      auditTrailId,
-      channel,
-      role,
-      timestamp
-    });
-  }
-
   try {
-    const promptPayload = `User Prompt: ${prompt}\n\nContext Data:\n${JSON.stringify(contextData || {})}`;
-    
-    let response: any = null;
-    let usedModel = 'gemini-3.8-flash';
-    try {
-      response = await ai.models.generateContent({
-        model: 'gemini-3.8-flash',
-        contents: promptPayload,
-        config: {
-          systemInstruction,
-          temperature: 0.5
-        }
-      });
-    } catch (primaryErr: any) {
-      // Primary model busy or experiencing 503 high demand spike; silently fall back to lite model
-      usedModel = 'gemini-3.1-flash-lite';
-      try {
-        response = await ai.models.generateContent({
-          model: 'gemini-3.1-flash-lite',
-          contents: promptPayload,
-          config: {
-            systemInstruction,
-            temperature: 0.5
-          }
-        });
-      } catch (secondaryErr: any) {
-        // Both models busy or network issue; pass control to deterministic agentic fallback without throwing
-        response = null;
-      }
-    }
+    const promptPayload = `User Prompt: ${prompt.trim()}\n\nContext Data:\n${JSON.stringify(contextData || {})}`;
+    const interaction = await ai.interactions.create({
+      model: 'gemini-helium',
+      input: promptPayload,
+      system_instruction: systemInstruction,
+      store: false
+    });
 
-    if (response?.text) {
-      return res.json({
-        success: true,
-        reply: response.text,
+    const reply = interaction.output_text?.trim();
+    if (!reply) {
+      return res.status(502).json({
+        success: false,
+        code: 'EMPTY_RESPONSE',
         auditTrailId,
-        channel,
-        role,
-        modelUsed: usedModel,
-        timestamp
+        channel: safeChannel,
+        role: safeRole,
+        timestamp,
+        error: 'ALStein received an empty response from the AI service. Please try rephrasing your prompt.'
       });
     }
-
-    // Deterministic agentic fallback when AI generation is unavailable
-    const reply = `### Executive Summary\n` +
-      `Request processed via ElFabriX Orchestrator Core under [Channel: ${channel} | Role: ${role}].\n\n` +
-      `| System / Agent | Action Executed | Channel / Status / Output ID |\n` +
-      `| :--- | :--- | :--- |\n` +
-      `| **ElFabriX Orchestrator** | Dispatched query: "${prompt.substring(0, 50)}..." | ${channel} / COMPLETED / ${auditTrailId} |\n` +
-      `| **Supervisory Scope** | Evaluated 22-Teacher compliance roster & DepEd issuances | LOCAL / ACTIVE / TCSD-RO3 |\n\n` +
-      `### Next Steps & Recommendations\n` +
-      `- Action dispatched to sub-agents. Awaiting operator confirmation for write operations.`;
 
     return res.json({
       success: true,
       reply,
       auditTrailId,
-      channel,
-      role,
+      channel: safeChannel,
+      role: safeRole,
+      modelUsed: 'gemini-helium',
       timestamp
     });
   } catch (err: any) {
-    const reply = `### Executive Summary\n` +
-      `Request processed via ElFabriX Orchestrator Core under [Channel: ${channel} | Role: ${role}].\n\n` +
-      `| System / Agent | Action Executed | Channel / Status / Output ID |\n` +
-      `| :--- | :--- | :--- |\n` +
-      `| **ElFabriX Orchestrator** | Dispatched query: "${prompt.substring(0, 50)}..." | ${channel} / COMPLETED / ${auditTrailId} |\n` +
-      `| **Supervisory Scope** | Evaluated 22-Teacher compliance roster & DepEd issuances | LOCAL / ACTIVE / TCSD-RO3 |\n\n` +
-      `### Next Steps & Recommendations\n` +
-      `- Action dispatched to sub-agents. Awaiting operator confirmation for write operations.`;
-
-    return res.json({
-      success: true,
-      reply,
+    const status = Number(err?.status || err?.code) || 502;
+    const httpStatus = status >= 400 && status < 600 ? status : 502;
+    const message = err?.message || 'Unable to reach the Gemini AI service.';
+    console.error('[ALStein /api/chat Error]', httpStatus, message);
+    return res.status(httpStatus).json({
+      success: false,
+      code: httpStatus === 429 ? 'RATE_LIMITED' : httpStatus === 401 || httpStatus === 403 ? 'AUTH_ERROR' : 'API_ERROR',
       auditTrailId,
-      channel,
-      role,
-      timestamp
+      channel: safeChannel,
+      role: safeRole,
+      timestamp,
+      error: message
     });
   }
 });
@@ -6885,7 +6842,31 @@ app.get('/api/drive/search', async (req, res): Promise<any> => {
 // Endpoint to generate official Google Doc Report for Community Learning Centers
 app.post('/api/clc/generate-google-doc', async (req, res): Promise<any> => {
   try {
-    const { name, teacher, district, enrolled, established, facilities, status } = req.body;
+    const {
+      name,
+      code,
+      address,
+      district,
+      psdsSupervisor,
+      category,
+      type,
+      modality,
+      program,
+      teacher,
+      email,
+      phone,
+      partnerName,
+      partnerPosition,
+      partnerContact,
+      partnershipDoc,
+      maleEnrollees,
+      femaleEnrollees,
+      totalEnrollees,
+      enrolled,
+      established,
+      facilities,
+      status
+    } = req.body || {};
     if (!name) {
       return res.status(400).json({ success: false, error: "CLC Name is required." });
     }
@@ -6912,8 +6893,10 @@ app.post('/api/clc/generate-google-doc', async (req, res): Promise<any> => {
     }
     
     const facilitiesText = Array.isArray(facilities) && facilities.length > 0
-      ? facilities.map(f => `  •  ${f}`).join('\n')
+      ? facilities.map((f: string) => `  •  ${f}`).join('\n')
       : "  •  No specialized facilities currently listed.";
+
+    const resolvedTotal = totalEnrollees ?? enrolled ?? 0;
 
     const docText = `DEPARTMENT OF EDUCATION
 Region III — Central Luzon
@@ -6921,17 +6904,38 @@ SCHOOLS DIVISION OF TARLAC CITY
 Alternative Learning System (ALS) Operations Hub
 
 ============================================================
-OFFICIAL COMMUNITY LEARNING CENTER (CLC) REGISTRY REPORT
+OFFICIAL COMMUNITY LEARNING CENTER (CLC) PROFILE REPORT
 ============================================================
 
 CLC PROFILE DETAILS
 ───────────────────
-CLC Name:           ${name}
-District Hub:       ${district || 'Tarlac City'}
-Assigned Specialist: ${teacher || 'Unassigned Mobile Teacher'}
-Operational Status:  ${status ? status.toUpperCase() : 'ACTIVE'}
-Date Established:    ${established || 'N/A'}
-Active Enrollees:    ${enrolled || 0} active learners
+CLC Name:             ${name}
+CLC Code:             ${code || 'Pending Assignment'}
+Address / Location:   ${address || 'Tarlac City'}
+District Hub:         ${district || 'Tarlac City'}
+PSDS Supervisor:      ${psdsSupervisor || 'N/A'}
+Category:             ${category || 'Community-Based Learning Centers (CBLCs)'}
+Type:                 ${type || 'N/A'}
+Modality:             ${modality || 'Face-to-Face'}
+Program(s) Offered:   ${program || 'N/A'}
+Operational Status:   ${status ? String(status).toUpperCase() : 'ACTIVE'}
+Year / Date Est.:     ${established || 'N/A'}
+
+TEACHER & ENROLLMENT SUMMARY
+────────────────────────────
+Assigned Teacher:     ${teacher || 'Unassigned'}
+Email Address:        ${email || 'N/A'}
+Contact Number:       ${phone || 'N/A'}
+Male Learners:        ${maleEnrollees ?? 0}
+Female Learners:      ${femaleEnrollees ?? 0}
+Total Learners:       ${resolvedTotal}
+
+PARTNER & AUTHORIZED REPRESENTATIVE
+───────────────────────────────────
+Representative:       ${partnerName || 'N/A'}
+Position:             ${partnerPosition || 'N/A'}
+Contact Number:       ${partnerContact || 'N/A'}
+Partnership Document: ${partnershipDoc || 'N/A'}
 
 SPECIALIZED FACILITIES AND RESOURCES INSTALLED
 ─────────────────────────────────────────────
@@ -6941,9 +6945,9 @@ ${facilitiesText}
 REPORT METADATA
 Generated On:       ${new Date().toLocaleString('en-US', { timeZone: 'Asia/Manila' })} (PST)
 Control Engine ID:  ${documentId}
-Source platform:    TCSD ALS DataSphere Core Engine
+Source Platform:    TCSD ALS DataSphere Core Engine
 
-© School Division of Tarlac City — Alternative Learning System. All rights reserved. Do not distribute without clearance.
+© Schools Division of Tarlac City — Alternative Learning System. All rights reserved. Do not distribute without clearance.
 `;
 
     // 2. Wrap text insertion inside batchUpdate requests
@@ -9714,6 +9718,262 @@ app.get('/api/sync/drive-files', (req, res) => {
     files: status.driveFiles,
     lastSyncTimestamp: status.lastSyncTimestamp
   });
+});
+
+// --- TELEGRAM INTEGRATION (SERVER-SIDE ONLY) ---
+interface TelegramRuntimeConfig {
+  botToken: string;
+  tokenSource: 'env' | 'runtime' | 'none';
+  dryRun: boolean;
+  channels: {
+    division: string;
+    district1: string;
+    district2: string;
+    district3: string;
+    district4: string;
+    district5: string;
+  };
+  updatedAt: string | null;
+}
+
+const telegramRuntimeConfig: TelegramRuntimeConfig = {
+  botToken: (process.env.TELEGRAM_BOT_TOKEN || '').trim(),
+  tokenSource: (process.env.TELEGRAM_BOT_TOKEN || '').trim() ? 'env' : 'none',
+  dryRun: true,
+  channels: {
+    division: (process.env.TELEGRAM_CHAT_ID || '').trim(),
+    district1: '',
+    district2: '',
+    district3: '',
+    district4: '',
+    district5: ''
+  },
+  updatedAt: null
+};
+
+const isValidTelegramChatId = (val: string): boolean => {
+  const trimmed = val.trim();
+  if (!trimmed) return false;
+  return /^-?\d{5,20}$/.test(trimmed) || /^@[A-Za-z0-9_]{5,64}$/.test(trimmed);
+};
+
+const getPublicTelegramConfig = () => {
+  const token = telegramRuntimeConfig.botToken;
+  const maskedPreview = token.length >= 4 ? `••••${token.slice(-4)}` : token ? '••••' : '';
+  return {
+    tokenConfigured: Boolean(token),
+    tokenSource: telegramRuntimeConfig.tokenSource,
+    tokenPreview: maskedPreview,
+    dryRun: telegramRuntimeConfig.dryRun,
+    channels: { ...telegramRuntimeConfig.channels },
+    updatedAt: telegramRuntimeConfig.updatedAt
+  };
+};
+
+// Retrieve non-sensitive Telegram configuration status (never returns raw bot token)
+app.get('/api/telegram/config', (_req, res) => {
+  res.json({ success: true, config: getPublicTelegramConfig() });
+});
+
+// Update server-side Telegram runtime configuration
+app.post('/api/telegram/config', (req, res): any => {
+  const { botToken, clearToken, dryRun, channels } = req.body || {};
+
+  if (clearToken === true) {
+    telegramRuntimeConfig.botToken = '';
+    telegramRuntimeConfig.tokenSource = 'none';
+  } else if (typeof botToken === 'string' && botToken.trim().length > 0) {
+    const cleanToken = botToken.trim();
+    if (!/^\d{6,15}:[A-Za-z0-9_-]{20,100}$/.test(cleanToken)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid Telegram bot token format. Expected format: 123456789:ABCdef...'
+      });
+    }
+    telegramRuntimeConfig.botToken = cleanToken;
+    telegramRuntimeConfig.tokenSource = 'runtime';
+  }
+
+  if (typeof dryRun === 'boolean') {
+    telegramRuntimeConfig.dryRun = dryRun;
+  }
+
+  if (channels && typeof channels === 'object') {
+    const keys: Array<keyof TelegramRuntimeConfig['channels']> = [
+      'division', 'district1', 'district2', 'district3', 'district4', 'district5'
+    ];
+    for (const k of keys) {
+      if (typeof channels[k] === 'string') {
+        const val = channels[k].trim();
+        if (val && !isValidTelegramChatId(val)) {
+          return res.status(400).json({
+            success: false,
+            error: `Invalid chat/channel ID for "${k}". Use a numeric ID (e.g., -1001234567890) or @channel_username.`
+          });
+        }
+        telegramRuntimeConfig.channels[k] = val;
+      }
+    }
+  }
+
+  telegramRuntimeConfig.updatedAt = new Date().toISOString();
+  return res.json({ success: true, config: getPublicTelegramConfig() });
+});
+
+// Test Telegram bot connection (safe dry-run preview when dry-run is enabled or token is absent)
+app.post('/api/telegram/test', async (req, res): Promise<any> => {
+  const effectiveDryRun = typeof req.body?.dryRun === 'boolean'
+    ? req.body.dryRun
+    : telegramRuntimeConfig.dryRun;
+
+  if (!telegramRuntimeConfig.botToken) {
+    return res.json({
+      success: true,
+      dryRun: true,
+      connected: false,
+      status: 'unconfigured',
+      message: 'No Telegram Bot Token configured yet. Dry-run preview mode is active so alerts can be safely drafted and inspected.'
+    });
+  }
+
+  if (effectiveDryRun) {
+    return res.json({
+      success: true,
+      dryRun: true,
+      connected: true,
+      status: 'dry_run_ready',
+      message: `Dry-run enabled. Token is stored securely on the server (${getPublicTelegramConfig().tokenPreview}). Disable Dry-Run to run a live getMe handshake.`
+    });
+  }
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    const tgRes = await fetch(`https://api.telegram.org/bot${telegramRuntimeConfig.botToken}/getMe`, {
+      method: 'GET',
+      signal: controller.signal
+    });
+    clearTimeout(timer);
+
+    const payload: any = await tgRes.json().catch(() => null);
+    if (!tgRes.ok || !payload?.ok) {
+      return res.status(502).json({
+        success: false,
+        connected: false,
+        error: payload?.description || `Telegram API returned HTTP ${tgRes.status}`
+      });
+    }
+
+    return res.json({
+      success: true,
+      dryRun: false,
+      connected: true,
+      status: 'live_connected',
+      bot: {
+        id: payload.result?.id,
+        username: payload.result?.username,
+        firstName: payload.result?.first_name
+      },
+      message: `Live Telegram handshake succeeded with @${payload.result?.username || 'bot'}.`
+    });
+  } catch (err: any) {
+    return res.status(502).json({
+      success: false,
+      connected: false,
+      error: err?.name === 'AbortError'
+        ? 'Telegram API request timed out.'
+        : 'Unable to reach Telegram API from the server.'
+    });
+  }
+});
+
+// Broadcast an alert via Telegram (server-side proxy; supports dry-run preview)
+app.post('/api/telegram/broadcast', async (req, res): Promise<any> => {
+  const { message, channelKey = 'division', chatId: explicitChatId, dryRun } = req.body || {};
+  if (!message || typeof message !== 'string' || !message.trim()) {
+    return res.status(400).json({ success: false, error: 'A non-empty broadcast message is required.' });
+  }
+
+  const cleanText = message.trim().slice(0, 4096);
+  const allowedKeys: Array<keyof TelegramRuntimeConfig['channels']> = [
+    'division', 'district1', 'district2', 'district3', 'district4', 'district5'
+  ];
+  const resolvedKey: keyof TelegramRuntimeConfig['channels'] =
+    allowedKeys.includes(channelKey) ? channelKey : 'division';
+
+  const targetChatId = typeof explicitChatId === 'string' && explicitChatId.trim()
+    ? explicitChatId.trim()
+    : telegramRuntimeConfig.channels[resolvedKey] || telegramRuntimeConfig.channels.division;
+
+  const effectiveDryRun = typeof dryRun === 'boolean' ? dryRun : telegramRuntimeConfig.dryRun;
+  const timestamp = new Date().toISOString();
+  const deliveryId = `TG-${Date.now()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+
+  if (effectiveDryRun || !telegramRuntimeConfig.botToken) {
+    return res.json({
+      success: true,
+      dryRun: true,
+      deliveryId,
+      timestamp,
+      channelKey: resolvedKey,
+      chatId: targetChatId || `@tcsd_als_${resolvedKey} (preview)`,
+      previewText: cleanText,
+      message: telegramRuntimeConfig.botToken
+        ? 'Dry-run preview generated. No live Telegram message was sent.'
+        : 'Preview generated (Telegram Bot Token not yet configured). Save a token in Agent Settings and turn off Dry-Run to dispatch live.'
+    });
+  }
+
+  if (!targetChatId || !isValidTelegramChatId(targetChatId)) {
+    return res.status(400).json({
+      success: false,
+      error: `No valid Telegram Chat/Channel ID configured for "${resolvedKey}". Please configure it in Agent Settings.`
+    });
+  }
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    const tgRes = await fetch(`https://api.telegram.org/bot${telegramRuntimeConfig.botToken}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: targetChatId,
+        text: cleanText,
+        disable_web_page_preview: true
+      }),
+      signal: controller.signal
+    });
+    clearTimeout(timer);
+
+    const payload: any = await tgRes.json().catch(() => null);
+    if (!tgRes.ok || !payload?.ok) {
+      return res.status(502).json({
+        success: false,
+        deliveryId,
+        error: payload?.description || `Telegram sendMessage returned HTTP ${tgRes.status}`
+      });
+    }
+
+    return res.json({
+      success: true,
+      dryRun: false,
+      deliveryId,
+      timestamp,
+      channelKey: resolvedKey,
+      chatId: targetChatId,
+      messageId: payload.result?.message_id,
+      message: `Broadcast dispatched live to ${targetChatId}.`
+    });
+  } catch (err: any) {
+    return res.status(502).json({
+      success: false,
+      deliveryId,
+      error: err?.name === 'AbortError'
+        ? 'Telegram broadcast timed out.'
+        : 'Unable to dispatch message to Telegram API.'
+    });
+  }
 });
 
 // Catch-all route handler for unmatched API requests to prevent returning index.html

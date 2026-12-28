@@ -48,7 +48,7 @@ interface PartnersInfoViewProps {
   syncError?: string;
 }
 
-// Contextual AI Prompt Chips for ElFabriX
+// Contextual AI Prompt Chips for ALStein
 const CONTEXTUAL_AI_PROMPTS = [
   {
     label: "Evaluate MOA expiration risks (next 90 days)",
@@ -173,9 +173,9 @@ export function PartnersInfoView({
     }
   }, [partners, topIndex, bottomIndex]);
 
-  // Handle launching ElFabriX AI with contextual prompt
+  // Handle launching ALStein AI with contextual prompt
   const handleTriggerAIPrompt = (promptText: string) => {
-    window.dispatchEvent(new CustomEvent('open-elfabrix-prompt', { detail: { prompt: promptText } }));
+    window.dispatchEvent(new CustomEvent('open-alstein-prompt', { detail: { prompt: promptText } }));
   };
 
   // Filtered partners for Grid view
@@ -714,7 +714,7 @@ export function PartnersInfoView({
                       className="w-full mt-2 py-1.5 px-3 rounded-lg bg-slate-50 hover:bg-sky-50 text-slate-700 hover:text-[#002B6D] border border-slate-200 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
                     >
                       <Bot className="w-3.5 h-3.5 text-sky-600" />
-                      <span>Ask ElFabriX about {p.organizationName.split(' ')[0]}</span>
+                      <span>Ask ALStein about {p.organizationName.split(' ')[0]}</span>
                     </button>
                   </div>
                 </div>
@@ -728,7 +728,7 @@ export function PartnersInfoView({
       {viewMode === 'timeline' && (
         <PartnerActivityTimeline 
           partners={partners} 
-          onOpenElFabriXPrompt={handleTriggerAIPrompt}
+          onOpenALSteinPrompt={handleTriggerAIPrompt}
         />
       )}
     </div>

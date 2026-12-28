@@ -2,9 +2,25 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
     // Helper functions
     function isSignedIn() {
       return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'tcsdalstarlaccity@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
     }
 
     function isOwner(userId) {
@@ -15,12 +31,20 @@ service cloud.firestore {
       return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-\\.:]+$');
     }
 
+    function isStrictDocId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
     function incoming() {
       return request.resource.data;
     }
 
     function existing() {
       return resource.data;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
     }
 
     // Validation for UserProfile
@@ -126,6 +150,46 @@ service cloud.firestore {
              data.timestamp is string && data.timestamp.size() > 0;
     }
 
+    // Validation for AETestRegistration (strictly synchronized with firebase-blueprint.json)
+    function isValidAETestRegistration(data) {
+      return data.keys().hasAll([
+               'id', 'registrationNo', 'lastName', 'firstName', 'fullName',
+               'gender', 'district', 'clcName', 'assessmentLevel', 'schoolYear',
+               'examType', 'status', 'createdBy', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'id', 'registrationNo', 'lrn', 'lastName', 'firstName', 'middleName',
+               'fullName', 'gender', 'dateOfBirth', 'contactNumber', 'barangay',
+               'district', 'clcName', 'teacherName', 'assessmentLevel', 'schoolYear',
+               'testingCenter', 'assessmentDate', 'examType', 'status', 'remarks',
+               'createdBy', 'createdAt', 'updatedAt'
+             ]) &&
+             isStrictDocId(data.id) &&
+             data.registrationNo is string && data.registrationNo.size() >= 1 && data.registrationNo.size() <= 64 &&
+             data.lastName is string && data.lastName.size() >= 1 && data.lastName.size() <= 100 &&
+             data.firstName is string && data.firstName.size() >= 1 && data.firstName.size() <= 100 &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 250 &&
+             data.gender in ['Male', 'Female'] &&
+             data.district is string && data.district.size() >= 1 && data.district.size() <= 80 &&
+             data.clcName is string && data.clcName.size() >= 1 && data.clcName.size() <= 200 &&
+             data.assessmentLevel in ['A&E Elementary', 'A&E Junior High School', 'A&E Senior High School'] &&
+             data.schoolYear is string && data.schoolYear.size() >= 4 && data.schoolYear.size() <= 20 &&
+             data.examType in ['Paper-Based (PBT)', 'Computer-Based (CBT)', 'Portfolio Assessment (PPA)'] &&
+             data.status in ['Pending', 'Verified', 'Scheduled', 'Completed', 'Deferred'] &&
+             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp &&
+             isOptionalString(data, 'lrn', 20) &&
+             isOptionalString(data, 'middleName', 100) &&
+             isOptionalString(data, 'dateOfBirth', 20) &&
+             isOptionalString(data, 'contactNumber', 30) &&
+             isOptionalString(data, 'barangay', 100) &&
+             isOptionalString(data, 'teacherName', 150) &&
+             isOptionalString(data, 'testingCenter', 200) &&
+             isOptionalString(data, 'assessmentDate', 20) &&
+             isOptionalString(data, 'remarks', 500);
+    }
+
     // User Profile Documents
     match /users/{userId} {
       allow read: if isSignedIn();
@@ -228,6 +292,43 @@ service cloud.firestore {
       allow create: if isValidId(logId) && isValidDriveSyncLog(incoming());
       allow update: if isValidId(logId) && isValidDriveSyncLog(incoming());
       allow delete: if isValidId(logId);
+    }
+
+    // A&E Assessment Test Registrations (PII-protected; verified creator or admin access)
+    match /ae_test_registrations/{registrationId} {
+      allow get: if isStrictDocId(registrationId) && isSignedIn() && (existing().createdBy == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().createdBy == request.auth.uid || isAdmin());
+      allow create: if isStrictDocId(registrationId) &&
+                       isVerifiedUser() &&
+                       isValidAETestRegistration(incoming()) &&
+                       incoming().id == registrationId &&
+                       incoming().createdBy == request.auth.uid &&
+                       incoming().createdAt == request.time &&
+                       incoming().updatedAt == request.time;
+      allow update: if isStrictDocId(registrationId) &&
+                       isVerifiedUser() &&
+                       isValidAETestRegistration(incoming()) &&
+                       incoming().id == existing().id &&
+                       incoming().createdBy == existing().createdBy &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt == request.time &&
+                       (
+                         isAdmin() ||
+                         (
+                           existing().createdBy == request.auth.uid &&
+                           existing().status != 'Completed' &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'registrationNo', 'lrn', 'lastName', 'firstName', 'middleName',
+                             'fullName', 'gender', 'dateOfBirth', 'contactNumber', 'barangay',
+                             'district', 'clcName', 'teacherName', 'assessmentLevel', 'schoolYear',
+                             'testingCenter', 'assessmentDate', 'examType', 'status', 'remarks',
+                             'updatedAt'
+                           ])
+                         )
+                       );
+      allow delete: if isStrictDocId(registrationId) &&
+                       isVerifiedUser() &&
+                       (isAdmin() || existing().createdBy == request.auth.uid);
     }
   }
 }

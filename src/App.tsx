@@ -39,7 +39,8 @@ import {
   Home,
   MapPin,
   CloudUpload,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Cpu
 } from 'lucide-react';
 import { LearningCenter, LearnerRecord, IntelAlert, districtMetrics, formatDistrictName, Partner } from './types';
 import {
@@ -75,6 +76,8 @@ import { ClassProgramView } from './components/ClassProgramView';
 import { ClassProgramDashboardView } from './components/ClassProgramDashboardView';
 import { Teacher201FileView } from './components/Teacher201FileView';
 import { PerformanceRatingView } from './components/PerformanceRatingView';
+import { LearnersAndPassersView } from './components/LearnersAndPassersView';
+import { CLCLguAgreementView } from './components/CLCLguAgreementView';
 import CLCProfileDirectoryView from './components/CLCProfileDirectoryView';
 import CLCDirectoryTableView from './components/CLCDirectoryTableView';
 import CLCPrepChecklistView from './components/CLCPrepChecklistView';
@@ -83,14 +86,15 @@ import { TcsdAlsListOfPassersView } from './components/TcsdAlsListOfPassersView'
 import { AlsPassersDashboardView } from './components/AlsPassersDashboardView';
 import OverallAnalyticsView from './components/OverallAnalyticsView';
 import ALSGraduateTracingView from './components/ALSGraduateTracingView';
+import AEAssessmentRegistrationsView from './components/AEAssessmentRegistrationsView';
+import { DataEnrollmentView } from './components/DataEnrollmentView';
+import { EnrolmentAF2View } from './components/EnrolmentAF2View';
 import { LearnerReferenceNumberView } from './components/LearnerReferenceNumberView';
 import { SettingsView } from './components/SettingsView';
 import { SettingsLogoView } from './components/SettingsLogoView';
 import { SettingsDocumentsView } from './components/SettingsDocumentsView';
-import { ElFabriXFloatingDrawer } from './components/ElFabriXFloatingDrawer';
-import { ALSteinAgentView } from './components/ALSteinAgentView';
-import { ALSteinChatbot } from './components/ALSteinChatbot';
-import alsteinAvatarImg from './assets/alstein_avatar.jpg';
+import { ALSteinFloatingDrawer } from './components/ALSteinFloatingDrawer';
+import { ALSTeinCommandCenterView } from './components/ALSTeinCommandCenterView';
 import { TarlacCityPopulation2024View } from './components/TarlacCityPopulation2024View';
 import { GeographicalLocationPartnersView } from './components/GeographicalLocationPartnersView';
 import { FirebasePersistenceHubModal } from './components/FirebasePersistenceHubModal';
@@ -108,6 +112,7 @@ export const DISTRICTS_WITHOUT_SETTINGS = new Set([
   'Physical Count of Inventories',
   'Personnel Record',
   'Class Program',
+  'Enrolment Data',
   'TCSD ALS List Of Passers',
   'TCSD ALS Passer',
   'TCSD ALS Passers',
@@ -115,8 +120,9 @@ export const DISTRICTS_WITHOUT_SETTINGS = new Set([
   'Database on Learner Reference Number (LRN)',
   'CLC Profile and Directory',
   'Community Learning Profile and Directory',
+  'A&E Assessment Test Registrations',
   'ALS Graduate Tracing Data',
-  'ALStein - TCSD ALS AI Agent',
+  'ALSTein Agentic Command Center',
 ]);
 
 export const DISTRICTS_WITHOUT_ADMIN_HUB = new Set([
@@ -130,6 +136,7 @@ export const DISTRICTS_WITHOUT_ADMIN_HUB = new Set([
   'Physical Count of Inventory',
   'Personnel Record',
   'Class Program',
+  'Enrolment Data',
   'CLC Profile and Directory',
   'Community Learning Profile and Directory',
   'Community Learning Center Profile and Directory',
@@ -137,8 +144,9 @@ export const DISTRICTS_WITHOUT_ADMIN_HUB = new Set([
   'TCSD ALS Passers',
   'Registry of TCSD Alternative Learning System (ALS) Passers',
   'Database on Learner Reference Number (LRN)',
+  'A&E Assessment Test Registrations',
   'Settings',
-  'ALStein - TCSD ALS AI Agent',
+  'ALSTein Agentic Command Center',
 ]);
 
 export default function App() {
@@ -178,11 +186,11 @@ export default function App() {
     }
   };
 
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'map' | 'learner' | 'identified-learners-af1' | 'population-2024' | 'barangay-profile' | 'reports' | 'admin' | 'settings' | 'learning-materials' | '201-file' | 'performance-rating' | 'clc-profile' | 'clc-prep' | 'class-program' | 'registration-af2' | 'data-enrollment' | 'tcsd-passers' | 'tcsd-lrn' | 'tcsd-reports' | 'tcsd-verification' | 'tcsd-certificates' | 'als-graduate-tracing' | 'partners-registry' | 'partners-documentation' | 'partners-geo-map' | 'alstein-agent'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'map' | 'learner' | 'identified-learners-af1' | 'population-2024' | 'barangay-profile' | 'reports' | 'admin' | 'settings' | 'learning-materials' | '201-file' | 'performance-rating' | 'learners-and-passers' | 'clc-lgu-agreement' | 'clc-profile' | 'clc-prep' | 'class-program' | 'registration-af2' | 'data-enrollment' | 'tcsd-passers' | 'tcsd-lrn' | 'tcsd-reports' | 'tcsd-verification' | 'tcsd-certificates' | 'ae-registrations' | 'als-graduate-tracing' | 'partners-registry' | 'partners-documentation' | 'partners-geo-map' | 'alstein-command-center'>('dashboard');
   const [selectedDistrict, setSelectedDistrict] = useState<string>('Overall Analytics');
   const [sidebarExpanded, setSidebarExpanded] = useState<boolean>(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
-  const [isElFabriXDrawerOpen, setIsElFabriXDrawerOpen] = useState<boolean>(false);
+  const [isALSteinDrawerOpen, setIsALSteinDrawerOpen] = useState<boolean>(false);
   const [isFirebaseHubOpen, setIsFirebaseHubOpen] = useState<boolean>(false);
 
   // Automatically switch away from Settings tab if active for a district that disables Settings
@@ -272,6 +280,17 @@ export default function App() {
       onSelect: () => handleSelectDistrict('Class Program')
     },
     {
+      id: 'Enrolment Data',
+      label: 'Enrolment Data',
+      shortLabel: 'Enrolment Data',
+      category: 'Enrolment',
+      keywords: 'enrolment enrollment data af2 af-2 registration learners enrolled clc google sheets',
+      onSelect: () => {
+        handleSelectDistrict('Enrolment Data');
+        setActiveTab('data-enrollment');
+      }
+    },
+    {
       id: 'TCSD ALS List Of Passers',
       label: 'Registry of TCSD Alternative Learning System (ALS) Passers',
       shortLabel: 'ALS Passers',
@@ -299,23 +318,23 @@ export default function App() {
       onSelect: () => handleSelectDistrict('CLC Profile and Directory')
     },
     {
+      id: 'A&E Assessment Test Registrations',
+      label: 'A&E Assessment Test Registrations',
+      shortLabel: 'A&E Registrations',
+      category: 'Assessment',
+      keywords: 'a&e ae accreditation equivalency assessment test registrations examinees schedule exam testing center admission slip',
+      onSelect: () => {
+        handleSelectDistrict('A&E Assessment Test Registrations');
+        setActiveTab('ae-registrations');
+      }
+    },
+    {
       id: 'ALS Graduate Tracing Data',
       label: 'ALS Graduate Tracing Data',
       shortLabel: 'Graduate Tracing',
       category: 'Tracer',
       keywords: 'graduate tracing employment higher education alumni career tracking tracer study',
       onSelect: () => handleSelectDistrict('ALS Graduate Tracing Data')
-    },
-    {
-      id: 'ALStein - TCSD ALS AI Agent',
-      label: 'ALStein - TCSD ALS AI Agent',
-      shortLabel: 'ALStein AI',
-      category: 'AI Agent',
-      keywords: 'alstein ai agent assistant chatbot analytics simulation probability correlation deped compliance',
-      onSelect: () => {
-        handleSelectDistrict('ALStein - TCSD ALS AI Agent');
-        setActiveTab('alstein-agent');
-      }
     },
     {
       id: 'Settings',
@@ -371,9 +390,14 @@ export default function App() {
       if (activeTab === 'map') subTabLabel = 'Teacher Profile';
       else if (activeTab === '201-file') subTabLabel = '201 File Registry';
       else if (activeTab === 'performance-rating') subTabLabel = 'Performance Rating';
+      else if (activeTab === 'learners-and-passers') subTabLabel = 'Number of Learners & Passers';
+      else if (activeTab === 'clc-lgu-agreement') subTabLabel = 'Learning Center with Partnership Agreement';
     } else if (selectedDistrict === 'Class Program') {
       moduleLabel = 'Class Program';
       if (activeTab === 'map') subTabLabel = 'Class Schedule Matrix';
+    } else if (selectedDistrict === 'Enrolment Data') {
+      moduleLabel = 'Enrolment Data';
+      subTabLabel = activeTab === 'registration-af2' ? 'ALS Enrolment Form (AF-2)' : 'Enrolment Data Registry';
     } else if (selectedDistrict === 'TCSD ALS List Of Passers' || selectedDistrict === 'Registry of TCSD Alternative Learning System (ALS) Passers') {
       moduleLabel = 'Registry of TCSD Alternative Learning System (ALS) Passers';
       if (activeTab === 'tcsd-passers') subTabLabel = 'Registry of TCSD - ALS Passers';
@@ -388,12 +412,15 @@ export default function App() {
       if (activeTab === 'map') subTabLabel = 'CLC Directory';
       else if (activeTab === 'clc-profile') subTabLabel = 'CLC Profile';
       else if (activeTab === 'clc-prep') subTabLabel = 'Preparedness Checklist';
+    } else if (selectedDistrict === 'A&E Assessment Test Registrations') {
+      moduleLabel = 'A&E Assessment Test Registrations';
+      subTabLabel = 'Examinee Registration Registry';
     } else if (selectedDistrict === 'ALS Graduate Tracing Data') {
       moduleLabel = 'ALS Graduate Tracing Data';
       if (activeTab === 'als-graduate-tracing') subTabLabel = 'Graduate Tracing Registry';
-    } else if (selectedDistrict === 'ALStein - TCSD ALS AI Agent') {
-      moduleLabel = 'ALStein - TCSD ALS AI Agent';
-      subTabLabel = 'Interactive AI Workspace';
+    } else if (selectedDistrict === 'ALSTein Agentic Command Center') {
+      moduleLabel = 'ALSTein Agentic Command Center';
+      subTabLabel = 'Autonomous Command Hub';
     } else if (selectedDistrict === 'Settings') {
       moduleLabel = 'Settings';
       if (activeTab === 'dashboard') subTabLabel = 'Logo';
@@ -608,7 +635,7 @@ export default function App() {
     if (selectedDistrict === 'District B' && (activeTab === 'learner' || activeTab === 'identified-learners-af1')) {
       setActiveTab('map');
     }
-    if ((activeTab === '201-file' || activeTab === 'performance-rating') && selectedDistrict !== 'Personnel Record') {
+    if ((activeTab === '201-file' || activeTab === 'performance-rating' || activeTab === 'learners-and-passers' || activeTab === 'clc-lgu-agreement') && selectedDistrict !== 'Personnel Record') {
       setActiveTab('dashboard');
     }
     if (selectedDistrict === 'Physical Count of Inventories') {
@@ -629,6 +656,10 @@ export default function App() {
       if (activeTab !== 'clc-profile' && activeTab !== 'map' && activeTab !== 'dashboard') {
         setActiveTab('clc-profile');
       }
+    } else if (selectedDistrict === 'Enrolment Data') {
+      if (activeTab !== 'data-enrollment' && activeTab !== 'registration-af2') {
+        setActiveTab('data-enrollment');
+      }
     } else if (selectedDistrict === 'TCSD ALS List Of Passers' || selectedDistrict === 'Registry of TCSD Alternative Learning System (ALS) Passers' || selectedDistrict === 'TCSD ALS Passers') {
       if (activeTab === 'admin') {
         setActiveTab('tcsd-passers');
@@ -641,13 +672,17 @@ export default function App() {
       if (activeTab !== 'tcsd-lrn') {
         setActiveTab('tcsd-lrn');
       }
+    } else if (selectedDistrict === 'A&E Assessment Test Registrations') {
+      if (activeTab !== 'ae-registrations') {
+        setActiveTab('ae-registrations');
+      }
     } else if (selectedDistrict === 'ALS Graduate Tracing Data') {
       if (activeTab !== 'als-graduate-tracing' && activeTab !== 'admin') {
         setActiveTab('als-graduate-tracing');
       }
-    } else if (selectedDistrict === 'ALStein - TCSD ALS AI Agent') {
-      if (activeTab !== 'alstein-agent') {
-        setActiveTab('alstein-agent');
+    } else if (selectedDistrict === 'ALSTein Agentic Command Center') {
+      if (activeTab !== 'alstein-command-center') {
+        setActiveTab('alstein-command-center');
       }
     } else if (selectedDistrict === 'Settings') {
       if (activeTab !== 'settings' && activeTab !== 'dashboard' && activeTab !== 'map') {
@@ -655,7 +690,7 @@ export default function App() {
       }
     } else if ((activeTab === 'partners-registry' || activeTab === 'partners-documentation') && selectedDistrict !== 'District B') {
       setActiveTab('dashboard');
-    } else if (activeTab === 'clc-profile' || activeTab === 'clc-prep' || activeTab === 'class-program' || activeTab === 'tcsd-passers' || activeTab === 'tcsd-lrn' || activeTab === 'tcsd-reports' || activeTab === 'tcsd-verification' || activeTab === 'tcsd-certificates' || activeTab === 'als-graduate-tracing' || activeTab === 'alstein-agent') {
+    } else if (activeTab === 'clc-profile' || activeTab === 'clc-prep' || activeTab === 'class-program' || activeTab === 'data-enrollment' || activeTab === 'registration-af2' || activeTab === 'tcsd-passers' || activeTab === 'tcsd-lrn' || activeTab === 'tcsd-reports' || activeTab === 'tcsd-verification' || activeTab === 'tcsd-certificates' || activeTab === 'ae-registrations' || activeTab === 'als-graduate-tracing' || activeTab === 'alstein-command-center') {
       setActiveTab('dashboard');
     }
   }, [selectedDistrict, activeTab]);
@@ -942,37 +977,11 @@ export default function App() {
             <span className="text-xs font-black tracking-tight font-mono hidden sm:inline">Firebase Cloud</span>
           </button>
 
-          {/* Global ALStein - TCSD ALS AI Agent Launcher Button in Header */}
+          {/* Global ALStein Launcher Button in Header */}
           <button
             id="header-alstein-trigger-btn"
-            onClick={() => {
-              handleSelectDistrict('ALStein - TCSD ALS AI Agent');
-              setActiveTab('alstein-agent');
-            }}
-            title="Open ALStein - TCSD ALS AI Agent"
-            className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border transition-all shadow-sm cursor-pointer select-none group ${
-              selectedDistrict === 'ALStein - TCSD ALS AI Agent'
-                ? 'bg-white/25 border-white/60 text-white'
-                : 'bg-gradient-to-r from-blue-500/20 to-cyan-500/20 hover:from-blue-500/30 hover:to-cyan-500/30 border-blue-300/40 text-blue-100 hover:text-white'
-            }`}
-          >
-            <div className="relative w-5 h-5 rounded-md overflow-hidden border border-white/40 shrink-0">
-              <img
-                src={alsteinAvatarImg}
-                alt="ALStein"
-                className="w-full h-full object-cover"
-                referrerPolicy="no-referrer"
-              />
-              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 border border-[#002B6D]" />
-            </div>
-            <span className="text-xs font-black tracking-tight font-mono hidden sm:inline">ALStein</span>
-          </button>
-
-          {/* Global ElFabriX Launcher Button in Header */}
-          <button
-            id="header-elfabrix-trigger-btn"
-            onClick={() => setIsElFabriXDrawerOpen(prev => !prev)}
-            title="Open ElFabriX AI Orchestrator"
+            onClick={() => setIsALSteinDrawerOpen(prev => !prev)}
+            title="Open ALStein AI Orchestrator"
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-500/20 to-indigo-500/20 hover:from-sky-500/30 hover:to-indigo-500/30 border border-sky-400/40 text-sky-200 hover:text-white transition-all shadow-sm cursor-pointer select-none group"
           >
             <div className="relative flex items-center justify-center">
@@ -982,7 +991,7 @@ export default function App() {
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
               </span>
             </div>
-            <span className="text-xs font-black tracking-tight font-mono hidden sm:inline">ElFabriX</span>
+            <span className="text-xs font-black tracking-tight font-mono hidden sm:inline">ALStein</span>
           </button>
 
           {authLoading ? (
@@ -1101,6 +1110,52 @@ export default function App() {
                   </button>
                 )}
               </div>
+
+              {/* Pinned Top-Level Module: ALSTein Agentic Command Center (directly above Overall Analytics & KPIs) */}
+              <button
+                id="sidebar-alstein-command-center-btn"
+                onClick={() => {
+                  handleSelectDistrict('ALSTein Agentic Command Center');
+                  setActiveTab('alstein-command-center');
+                  if (isMobileMenuOpen) setIsMobileMenuOpen(false);
+                }}
+                className={`w-full flex flex-col gap-1.5 p-3 rounded-xl text-left border transition-all cursor-pointer ${
+                  selectedDistrict === 'ALSTein Agentic Command Center'
+                    ? 'bg-[#002B6D] border-[#002B6D] text-white shadow-md'
+                    : 'bg-gradient-to-br from-[#f2f8ff] via-white to-[#eefcf6] border-sky-200 hover:border-[#002B6D]/40 text-slate-900 shadow-2xs'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2 w-full">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                      selectedDistrict === 'ALSTein Agentic Command Center'
+                        ? 'bg-cyan-400/20 text-cyan-200 border border-cyan-300/40'
+                        : 'bg-[#002B6D] text-cyan-300'
+                    }`}>
+                      <Cpu className="w-4 h-4" />
+                    </div>
+                    <span className={`font-['Roboto',sans-serif] text-[12.5pt] leading-tight font-bold ${
+                      selectedDistrict === 'ALSTein Agentic Command Center' ? 'text-white' : 'text-[#002B6D]'
+                    }`}>
+                      ALSTein Agentic Command Center
+                    </span>
+                  </div>
+                  <ChevronRight className={`w-4 h-4 shrink-0 ${
+                    selectedDistrict === 'ALSTein Agentic Command Center' ? 'text-white' : 'text-[#002B6D]'
+                  }`} />
+                </div>
+                <span className={`inline-flex items-center gap-1.5 self-start px-2 py-0.5 rounded-full text-[8.5px] font-mono font-extrabold tracking-wide border ${
+                  selectedDistrict === 'ALSTein Agentic Command Center'
+                    ? 'bg-emerald-400/20 text-emerald-200 border-emerald-300/40'
+                    : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                }`}>
+                  <span className="relative flex h-1.5 w-1.5 shrink-0">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
+                  </span>
+                  AGENT ONLINE • RUNNING AUTONOMOUS SCAN
+                </span>
+              </button>
 
               {/* Module Buttons */}
               <div className="space-y-2">
@@ -1227,8 +1282,36 @@ export default function App() {
             </div>
           )}
           
+          {/* Dedicated Sub-Tab Bar for Enrolment Data */}
+          {selectedDistrict === 'Enrolment Data' && (
+            <nav className="flex items-center gap-1.5 p-1 bg-white border border-slate-200/80 rounded-2xl w-full select-none self-start shadow-2xs overflow-x-auto scrollbar-none whitespace-nowrap flex-nowrap font-montserrat">
+              <button
+                onClick={() => { setActiveTab('data-enrollment'); setForceTriggerAddForm(false); }}
+                className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-extrabold tracking-tight transition-all shrink-0 whitespace-nowrap ${
+                  activeTab === 'data-enrollment'
+                    ? 'bg-[#002B6D] text-white shadow-sm'
+                    : 'text-slate-500 hover:bg-slate-50'
+                }`}
+              >
+                <FileSpreadsheet className="w-4 h-4" />
+                Enrolment Data
+              </button>
+              <button
+                onClick={() => { setActiveTab('registration-af2'); setForceTriggerAddForm(false); }}
+                className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-extrabold tracking-tight transition-all shrink-0 whitespace-nowrap ${
+                  activeTab === 'registration-af2'
+                    ? 'bg-[#002B6D] text-white shadow-sm'
+                    : 'text-slate-500 hover:bg-slate-50'
+                }`}
+              >
+                <FileText className="w-4 h-4" />
+                ALS Enrolment Form (AF-2)
+              </button>
+            </nav>
+          )}
+
           {/* A. Horizontal Tab Bar Navigation (Identical to top menu in image) */}
-          {selectedDistrict !== 'Overall Analytics' && selectedDistrict !== 'Database on Learner Reference Number (LRN)' && selectedDistrict !== 'ALStein - TCSD ALS AI Agent' && (
+          {selectedDistrict !== 'Overall Analytics' && selectedDistrict !== 'Database on Learner Reference Number (LRN)' && selectedDistrict !== 'A&E Assessment Test Registrations' && selectedDistrict !== 'Enrolment Data' && selectedDistrict !== 'ALSTein Agentic Command Center' && (
             <nav className="flex items-center gap-1.5 p-1 bg-white border border-slate-200/80 rounded-2xl w-full select-none self-start shadow-2xs overflow-x-auto scrollbar-none whitespace-nowrap flex-nowrap font-montserrat">
             <button
               onClick={() => { setActiveTab('dashboard'); setForceTriggerAddForm(false); }}
@@ -1377,17 +1460,41 @@ export default function App() {
 
 
             {selectedDistrict === 'Personnel Record' && (
-              <button
-                onClick={() => { setActiveTab('performance-rating'); setForceTriggerAddForm(false); }}
-                className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-extrabold tracking-tight transition-all ${
-                  activeTab === 'performance-rating'
-                    ? 'bg-[#002B6D] text-white shadow-sm'
-                    : 'text-slate-500 hover:bg-slate-50'
-                }`}
-              >
-                <Award className="w-4 h-4" />
-                Performance Rating
-              </button>
+              <>
+                <button
+                  onClick={() => { setActiveTab('performance-rating'); setForceTriggerAddForm(false); }}
+                  className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-extrabold tracking-tight transition-all shrink-0 whitespace-nowrap ${
+                    activeTab === 'performance-rating'
+                      ? 'bg-[#002B6D] text-white shadow-sm'
+                      : 'text-slate-500 hover:bg-slate-50'
+                  }`}
+                >
+                  <Award className="w-4 h-4" />
+                  Performance Rating
+                </button>
+                <button
+                  onClick={() => { setActiveTab('learners-and-passers'); setForceTriggerAddForm(false); }}
+                  className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-extrabold tracking-tight transition-all shrink-0 whitespace-nowrap ${
+                    activeTab === 'learners-and-passers'
+                      ? 'bg-[#002B6D] text-white shadow-sm'
+                      : 'text-slate-500 hover:bg-slate-50'
+                  }`}
+                >
+                  <Users className="w-4 h-4" />
+                  Number of Learners &amp; Passers
+                </button>
+                <button
+                  onClick={() => { setActiveTab('clc-lgu-agreement'); setForceTriggerAddForm(false); }}
+                  className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-extrabold tracking-tight transition-all shrink-0 whitespace-nowrap ${
+                    activeTab === 'clc-lgu-agreement'
+                      ? 'bg-[#002B6D] text-white shadow-sm'
+                      : 'text-slate-500 hover:bg-slate-50'
+                  }`}
+                >
+                  <Handshake className="w-4 h-4" />
+                  Learning Center with Partnership Agreement
+                </button>
+              </>
             )}
 
             {selectedDistrict === 'CLC Profile and Directory' && (
@@ -1498,7 +1605,7 @@ export default function App() {
               </button>
             )}
 
-            {/* ElFabriX AI Orchestrator Navigation Item - Excluded for Literacy Mapping, Partners & Linkages, Inventories, Personnel Record, and ALS Passers */}
+            {/* ALStein AI Orchestrator Navigation Item - Excluded for Literacy Mapping, Partners & Linkages, Inventories, Personnel Record, and ALS Passers */}
             {selectedDistrict !== 'Tarlac City' &&
               selectedDistrict !== 'Data on Tarlac City ALS Literacy Mapping' &&
               selectedDistrict !== 'District B' &&
@@ -1513,9 +1620,9 @@ export default function App() {
               selectedDistrict !== 'TCSD ALS Passers' &&
               selectedDistrict !== 'Database on Learner Reference Number (LRN)' && (
               <button
-                id="nav-tab-elfabrix-btn"
-                onClick={() => setIsElFabriXDrawerOpen(true)}
-                title="Launch ElFabriX AI Orchestrator Drawer"
+                id="nav-tab-alstein-btn"
+                onClick={() => setIsALSteinDrawerOpen(true)}
+                title="Launch ALStein AI Orchestrator Drawer"
                 className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black tracking-tight transition-all bg-gradient-to-r from-sky-50 to-indigo-50 border border-sky-200/80 text-sky-800 hover:from-sky-100 hover:to-indigo-100 hover:border-sky-300 ml-auto shadow-2xs cursor-pointer"
               >
                 <div className="relative flex items-center justify-center">
@@ -1525,7 +1632,7 @@ export default function App() {
                     <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
                   </span>
                 </div>
-                <span>ElFabriX AI</span>
+                <span>ALStein AI</span>
               </button>
             )}
           </nav>
@@ -1705,6 +1812,18 @@ export default function App() {
               <PerformanceRatingView />
             )}
 
+            {activeTab === 'learners-and-passers' && (
+              <LearnersAndPassersView learningCenters={learningCenters} />
+            )}
+
+            {activeTab === 'clc-lgu-agreement' && (
+              <CLCLguAgreementView
+                learningCenters={learningCenters}
+                partners={partners}
+                onUpdateCenter={handleUpdateLearningCenter}
+              />
+            )}
+
             {activeTab === 'clc-profile' && (
               <CLCProfileDirectoryView
                 learningCenters={learningCenters}
@@ -1721,6 +1840,38 @@ export default function App() {
             {activeTab === 'clc-prep' && (
               <CLCPrepChecklistView
                 learningCenters={learningCenters}
+              />
+            )}
+
+            {activeTab === 'data-enrollment' && (
+              <DataEnrollmentView
+                learners={learners}
+                learningCenters={learningCenters}
+                onAddLearner={handleRegisterLearner}
+                onUpdateLearner={handleUpdateLearner}
+                onDeleteLearner={handleDeleteLearner}
+                onSyncGoogleSheets={(fetchedLearners) => setLearners(fetchedLearners)}
+                accessToken={accessToken}
+                customSpreadsheetId={customSpreadsheetId || ''}
+              />
+            )}
+
+            {activeTab === 'registration-af2' && (
+              <EnrolmentAF2View
+                learners={learners}
+                onAddLearner={handleRegisterLearner}
+                onUpdateLearner={handleUpdateLearner}
+                onSetLearners={setLearners}
+                customSpreadsheetId={customSpreadsheetId}
+                customSpreadsheetUrl={customSpreadsheetUrl}
+                accessToken={accessToken}
+                onSignIn={handleGoogleSignIn}
+                onCreatedCustomSheet={(id, url) => {
+                  setCustomSpreadsheetId(id);
+                  setCustomSpreadsheetUrl(url);
+                  if (id) localStorage.setItem('custom_enrolment_sheet_id', id);
+                  if (url) localStorage.setItem('custom_enrolment_sheet_url', url);
+                }}
               />
             )}
 
@@ -1753,16 +1904,23 @@ export default function App() {
               />
             )}
 
+            {activeTab === 'ae-registrations' && (
+              <AEAssessmentRegistrationsView
+                learningCenters={learningCenters}
+                learners={learners}
+                onSignIn={handleGoogleSignIn}
+              />
+            )}
+
             {activeTab === 'als-graduate-tracing' && (
               <ALSGraduateTracingView />
             )}
 
-            {activeTab === 'alstein-agent' && (
-              <ALSteinAgentView
+            {activeTab === 'alstein-command-center' && (
+              <ALSTeinCommandCenterView
                 learners={learners}
                 learningCenters={learningCenters}
                 partners={partners}
-                activeModule={selectedDistrict}
               />
             )}
 
@@ -1789,27 +1947,12 @@ export default function App() {
         <p className="mt-2 sm:mt-0">DepEd Tarlac City schools division • Republic of the Philippines</p>
       </footer>
 
-      {/* Global Persistent ALStein - TCSD ALS AI Agent Floating Widget */}
-      {selectedDistrict !== 'ALStein - TCSD ALS AI Agent' && (
-        <ALSteinChatbot
-          activeModule={selectedDistrict}
-          dataSphereContext={{
-            totalLearners: learners.length,
-            totalLearningCenters: learningCenters.length,
-            totalPartners: partners.length
-          }}
-          onOpenFullView={() => {
-            handleSelectDistrict('ALStein - TCSD ALS AI Agent');
-            setActiveTab('alstein-agent');
-          }}
-        />
-      )}
-
-      {/* Global Persistent ElFabriX AI Orchestrator Floating Action Button & Drawer */}
-      <ElFabriXFloatingDrawer
-        isOpen={isElFabriXDrawerOpen}
-        onOpen={() => setIsElFabriXDrawerOpen(true)}
-        onClose={() => setIsElFabriXDrawerOpen(false)}
+      {/* Global Persistent ALStein AI Orchestrator Floating Action Button & Drawer */}
+      <ALSteinFloatingDrawer
+        isOpen={isALSteinDrawerOpen}
+        onOpen={() => setIsALSteinDrawerOpen(true)}
+        onClose={() => setIsALSteinDrawerOpen(false)}
+        hideFloatingButton={activeTab === 'alstein-command-center'}
       />
 
       {/* Firebase Cloud Data & Media Persistence Hub Modal */}

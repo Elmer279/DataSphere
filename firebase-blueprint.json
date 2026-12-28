@@ -268,6 +268,38 @@
         "timestamp": { "type": "string" }
       },
       "required": ["id", "action", "fileName", "timestamp"]
+    },
+    "AETestRegistration": {
+      "title": "AETestRegistration",
+      "description": "DepEd ALS Accreditation & Equivalency (A&E) Assessment Test Registration record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "registrationNo": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "lrn": { "type": "string", "maxLength": 20 },
+        "lastName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "firstName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "middleName": { "type": "string", "maxLength": 100 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 250 },
+        "gender": { "type": "string", "enum": ["Male", "Female"] },
+        "dateOfBirth": { "type": "string", "maxLength": 20 },
+        "contactNumber": { "type": "string", "maxLength": 30 },
+        "barangay": { "type": "string", "maxLength": 100 },
+        "district": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "clcName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "teacherName": { "type": "string", "maxLength": 150 },
+        "assessmentLevel": { "type": "string", "enum": ["A&E Elementary", "A&E Junior High School", "A&E Senior High School"] },
+        "schoolYear": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "testingCenter": { "type": "string", "maxLength": 200 },
+        "assessmentDate": { "type": "string", "maxLength": 20 },
+        "examType": { "type": "string", "enum": ["Paper-Based (PBT)", "Computer-Based (CBT)", "Portfolio Assessment (PPA)"] },
+        "status": { "type": "string", "enum": ["Pending", "Verified", "Scheduled", "Completed", "Deferred"] },
+        "remarks": { "type": "string", "maxLength": 500 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "registrationNo", "lastName", "firstName", "fullName", "gender", "district", "clcName", "assessmentLevel", "schoolYear", "examType", "status", "createdBy", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -322,6 +354,10 @@
     "/drive_sync_logs/{logId}": {
       "schema": { "$ref": "#/entities/DriveSyncLog" },
       "description": "Continuous Google Drive cloud vault backup and reconciliation activity logs"
+    },
+    "/ae_test_registrations/{registrationId}": {
+      "schema": { "$ref": "#/entities/AETestRegistration" },
+      "description": "Accreditation & Equivalency (A&E) Assessment Test Registrations with PII protection and ownership/admin rules"
     }
   }
 }

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   Sparkles,
   Bot,
@@ -11,27 +11,23 @@ import {
   Volume2,
   Share2,
   X,
-  Minimize2,
-  Maximize2,
   Copy,
   Check,
   Users,
   MessageSquare,
-  ChevronRight,
-  ShieldCheck,
-  Flame,
-  ArrowRight
+  AlertCircle
 } from 'lucide-react';
-import { sendMessageToElFabriX, ElFabriXRequestOptions } from '../utils/elfabrixClient';
+import { sendMessageToALStein, ALSteinRequestOptions } from '../utils/alsteinClient';
 
-interface ElFabriXDrawerMessage {
+interface ALSteinDrawerMessage {
   id: string;
-  sender: 'user' | 'elfabrix';
+  sender: 'user' | 'alstein';
   text: string;
   timestamp: string;
   channel: string;
   role: string;
   auditTrailId?: string;
+  isError?: boolean;
 }
 
 const CHANNELS = [
@@ -72,46 +68,48 @@ const QUICK_ACTIONS = [
   }
 ];
 
-interface ElFabriXFloatingDrawerProps {
+interface ALSteinFloatingDrawerProps {
   isOpen?: boolean;
   onOpen?: () => void;
   onClose?: () => void;
+  hideFloatingButton?: boolean;
 }
 
-export const ElFabriXFloatingDrawer: React.FC<ElFabriXFloatingDrawerProps> = ({
+export const ALSteinFloatingDrawer: React.FC<ALSteinFloatingDrawerProps> = ({
   isOpen: externalIsOpen,
   onOpen: externalOnOpen,
-  onClose: externalOnClose
+  onClose: externalOnClose,
+  hideFloatingButton = false
 }) => {
   const [internalIsOpen, setInternalIsOpen] = useState<boolean>(false);
   const isOpen = externalIsOpen !== undefined ? externalIsOpen : internalIsOpen;
 
-  const handleOpen = () => {
+  const handleOpen = useCallback(() => {
     if (externalOnOpen) externalOnOpen();
     setInternalIsOpen(true);
-  };
+  }, [externalOnOpen]);
 
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
     if (externalOnClose) externalOnClose();
     setInternalIsOpen(false);
-  };
+  }, [externalOnClose]);
 
-  const [selectedChannel, setSelectedChannel] = useState<ElFabriXRequestOptions['channel']>('webapp');
-  const [selectedRole, setSelectedRole] = useState<ElFabriXRequestOptions['role']>('admin');
+  const [selectedChannel, setSelectedChannel] = useState<ALSteinRequestOptions['channel']>('webapp');
+  const [selectedRole, setSelectedRole] = useState<ALSteinRequestOptions['role']>('admin');
   const [inputPrompt, setInputPrompt] = useState<string>('');
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const [messages, setMessages] = useState<ElFabriXDrawerMessage[]>([
+  const [messages, setMessages] = useState<ALSteinDrawerMessage[]>([
     {
       id: 'init-drawer-msg',
-      sender: 'elfabrix',
+      sender: 'alstein',
       text: `### Executive Summary\n` +
-        `**ElFabriX Orchestrator Active.**\n` +
+        `**ALStein Orchestrator Active.**\n` +
         `Connected to TCSD ALS DataSphere across 22 Mobile Teachers, 77+ CLCs, Google Drive services, and DepEd policy parsing pipelines.\n\n` +
         `| System / Agent | Action Executed | Channel / Status / Output ID |\n` +
         `| :--- | :--- | :--- |\n` +
-        `| **ElFabriX Core** | Multi-channel router & RBAC gate active | ALL_CHANNELS / STANDBY / ORCH-DRAWER-01 |\n` +
+        `| **ALStein Core** | Multi-channel router & RBAC gate active | ALL_CHANNELS / STANDBY / ORCH-DRAWER-01 |\n` +
         `| **Supervisory Roster** | Ingested 22-Teacher scope across learning sites | INTERNAL / READY / SUPV-22T |\n` +
         `| **DepEd Ingestion** | 3-bullet summary engine for DO & DM issuances | CLOUD_SCRAPER / ACTIVE / DEPED-RO3 |\n\n` +
         `### Next Steps & Recommendations\n` +
@@ -120,7 +118,7 @@ export const ElFabriXFloatingDrawer: React.FC<ElFabriXFloatingDrawerProps> = ({
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       channel: 'webapp',
       role: 'admin',
-      auditTrailId: 'ELFABRIX-INIT-READY'
+      auditTrailId: 'ALSTEIN-INIT-READY'
     }
   ]);
 
@@ -136,56 +134,75 @@ export const ElFabriXFloatingDrawer: React.FC<ElFabriXFloatingDrawerProps> = ({
     }
   }, [isOpen, messages]);
 
-  const handleSend = async (overridePrompt?: string) => {
-    const promptToSend = (overridePrompt || inputPrompt).trim();
+  const handleSend = useCallback(async (overridePrompt?: string, overrideChannel?: ALSteinRequestOptions['channel']) => {
+    const promptToSend = (overridePrompt ?? inputPrompt).trim();
+    const channelToUse = overrideChannel || selectedChannel || 'webapp';
+    const roleToUse = selectedRole || 'admin';
     if (!promptToSend || isProcessing) return;
 
-    const userMsg: ElFabriXDrawerMessage = {
+    const userMsg: ALSteinDrawerMessage = {
       id: `user-${Date.now()}`,
       sender: 'user',
       text: promptToSend,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      channel: selectedChannel || 'webapp',
-      role: selectedRole || 'admin'
+      channel: channelToUse,
+      role: roleToUse
     };
 
     setMessages(prev => [...prev, userMsg]);
-    if (!overridePrompt) setInputPrompt('');
+    if (overridePrompt === undefined) setInputPrompt('');
     setIsProcessing(true);
 
     try {
-      const reply = await sendMessageToElFabriX(promptToSend, {
-        channel: selectedChannel,
-        role: selectedRole
+      const result = await sendMessageToALStein(promptToSend, {
+        channel: channelToUse,
+        role: roleToUse
       });
 
-      const elfabrixMsg: ElFabriXDrawerMessage = {
-        id: `elfabrix-${Date.now()}`,
-        sender: 'elfabrix',
-        text: reply,
+      const alsteinMsg: ALSteinDrawerMessage = {
+        id: `alstein-${Date.now()}`,
+        sender: 'alstein',
+        text: result.reply,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        channel: selectedChannel || 'webapp',
-        role: selectedRole || 'admin',
-        auditTrailId: `ELFABRIX-${Date.now().toString().slice(-6)}`
+        channel: result.channel || channelToUse,
+        role: result.role || roleToUse,
+        auditTrailId: result.auditTrailId || `ALSTEIN-${Date.now().toString().slice(-6)}`
       };
 
-      setMessages(prev => [...prev, elfabrixMsg]);
+      setMessages(prev => [...prev, alsteinMsg]);
     } catch (err: any) {
-      const errorMsg: ElFabriXDrawerMessage = {
+      const errorMsg: ALSteinDrawerMessage = {
         id: `err-${Date.now()}`,
-        sender: 'elfabrix',
-        text: `### Execution Exception\n` +
-          `Failed to process prompt via ElFabriX: ${err.message || err}.\n` +
-          `Please check network connection or retry.`,
+        sender: 'alstein',
+        text: err?.message || 'Unable to process request via ALStein. Please verify server connectivity and configuration.',
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        channel: selectedChannel || 'webapp',
-        role: selectedRole || 'admin'
+        channel: channelToUse,
+        role: roleToUse,
+        auditTrailId: err?.auditTrailId || `ALSTEIN-ERR-${Date.now().toString().slice(-6)}`,
+        isError: true
       };
       setMessages(prev => [...prev, errorMsg]);
     } finally {
       setIsProcessing(false);
     }
-  };
+  }, [inputPrompt, isProcessing, selectedChannel, selectedRole]);
+
+  // Listen for contextual prompt triggers from other modules (e.g., PartnersInfoView, PartnerActivityTimeline)
+  useEffect(() => {
+    const onOpenPrompt = (event: Event) => {
+      const customEvent = event as CustomEvent<{ prompt?: string; channel?: ALSteinRequestOptions['channel'] }>;
+      const promptText = customEvent.detail?.prompt?.trim();
+      const targetChannel = customEvent.detail?.channel || 'webapp';
+      handleOpen();
+      if (promptText) {
+        setSelectedChannel(targetChannel);
+        void handleSend(promptText, targetChannel);
+      }
+    };
+
+    window.addEventListener('open-alstein-prompt', onOpenPrompt);
+    return () => window.removeEventListener('open-alstein-prompt', onOpenPrompt);
+  }, [handleOpen, handleSend]);
 
   const copyToClipboard = (id: string, text: string) => {
     navigator.clipboard.writeText(text);
@@ -196,51 +213,51 @@ export const ElFabriXFloatingDrawer: React.FC<ElFabriXFloatingDrawerProps> = ({
   return (
     <>
       {/* PERSISTENT FLOATING ACTION BUTTON (FAB) (Bottom-Right Corner) */}
-      <div
-        id="elfabrix-floating-button-container"
-        className="fixed bottom-6 right-6 z-50 flex flex-col items-end print:hidden select-none"
-      >
-        {!isOpen && (
-          <div className="relative group">
-            {/* Tooltip on Hover */}
-            <div className="absolute right-full mr-3.5 top-1/2 -translate-y-1/2 hidden group-hover:flex items-center gap-2 bg-[#001D4A] text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-2xl whitespace-nowrap pointer-events-none transition-all duration-200 border border-sky-400/30">
-              <Sparkles className="w-3.5 h-3.5 text-sky-300 animate-pulse" />
-              <span>ElFabriX AI Orchestrator</span>
-              <span className="text-[9px] px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-200 uppercase font-mono">
-                Open Drawer
-              </span>
-            </div>
-
-            {/* Glowing Floating Action Button (FAB) */}
-            <button
-              id="elfabrix-open-drawer-btn"
-              onClick={handleOpen}
-              aria-label="Open ElFabriX AI Orchestrator Drawer"
-              className="relative w-15 h-15 rounded-2xl bg-gradient-to-tr from-[#001D4A] via-[#002B6D] to-[#0A4EA3] p-0.5 shadow-2xl hover:scale-105 active:scale-95 transition-all duration-200 focus:outline-hidden focus:ring-4 focus:ring-sky-400/40 cursor-pointer overflow-hidden border-2 border-white/80 group flex items-center justify-center"
-            >
-              {/* Inner container with icon & styling */}
-              <div className="w-full h-full rounded-[14px] bg-[#002B6D] flex flex-col items-center justify-center relative overflow-hidden">
-                <div className="absolute inset-0 bg-gradient-to-tr from-sky-500/20 to-transparent pointer-events-none" />
-                <Bot className="w-7 h-7 text-sky-200 transition-transform duration-200 group-hover:scale-110" />
-                <span className="text-[8.5px] font-black tracking-tighter text-sky-100 uppercase font-mono mt-0.5">
-                  ElFabriX
+      {!hideFloatingButton && (
+        <div
+          id="alstein-floating-button-container"
+          className="fixed bottom-6 right-6 z-50 flex flex-col items-end print:hidden select-none"
+        >
+          {!isOpen && (
+            <div className="relative group">
+              {/* Tooltip on Hover */}
+              <div className="absolute right-full mr-3.5 top-1/2 -translate-y-1/2 hidden group-hover:flex items-center gap-2 bg-[#001D4A] text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-2xl whitespace-nowrap pointer-events-none transition-all duration-200 border border-sky-400/30">
+                <Sparkles className="w-3.5 h-3.5 text-sky-300 animate-pulse" />
+                <span>ALStein AI Orchestrator</span>
+                <span className="text-[9px] px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-200 uppercase font-mono">
+                  Open Drawer
                 </span>
               </div>
 
-              {/* Online Pulse Beacon */}
-              <span className="absolute top-1 right-1 flex h-3.5 w-3.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-500 border-2 border-white" />
-              </span>
-            </button>
-          </div>
-        )}
-      </div>
+              {/* Glowing Floating Action Button (FAB) */}
+              <button
+                id="alstein-open-drawer-btn"
+                onClick={handleOpen}
+                aria-label="Open ALStein AI Orchestrator Drawer"
+                className="relative w-15 h-15 rounded-2xl bg-gradient-to-tr from-[#001D4A] via-[#002B6D] to-[#0A4EA3] p-0.5 shadow-2xl hover:scale-105 active:scale-95 transition-all duration-200 focus:outline-hidden focus:ring-4 focus:ring-sky-400/40 cursor-pointer overflow-hidden border-2 border-white/80 group flex items-center justify-center"
+              >
+                <div className="w-full h-full rounded-[14px] bg-[#002B6D] flex flex-col items-center justify-center relative overflow-hidden">
+                  <div className="absolute inset-0 bg-gradient-to-tr from-sky-500/20 to-transparent pointer-events-none" />
+                  <Bot className="w-7 h-7 text-sky-200 transition-transform duration-200 group-hover:scale-110" />
+                  <span className="text-[8.5px] font-black tracking-tighter text-sky-100 uppercase font-mono mt-0.5">
+                    ALStein
+                  </span>
+                </div>
+
+                <span className="absolute top-1 right-1 flex h-3.5 w-3.5">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-500 border-2 border-white" />
+                </span>
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* BACKDROP OVERLAY WHEN DRAWER IS OPEN */}
       {isOpen && (
         <div
-          id="elfabrix-drawer-backdrop"
+          id="alstein-drawer-backdrop"
           onClick={handleClose}
           className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 transition-opacity duration-300 print:hidden"
         />
@@ -248,8 +265,8 @@ export const ElFabriXFloatingDrawer: React.FC<ElFabriXFloatingDrawerProps> = ({
 
       {/* SLIDE-OVER DRAWER INTERFACE */}
       <aside
-        id="elfabrix-drawer-panel"
-        aria-label="ElFabriX AI Orchestrator Drawer"
+        id="alstein-drawer-panel"
+        aria-label="ALStein AI Orchestrator Drawer"
         className={`fixed top-0 right-0 h-full w-full sm:w-[540px] md:w-[600px] bg-white z-50 shadow-2xl border-l border-slate-200 flex flex-col transition-transform duration-300 ease-out transform print:hidden ${
           isOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
@@ -264,7 +281,7 @@ export const ElFabriXFloatingDrawer: React.FC<ElFabriXFloatingDrawerProps> = ({
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-base font-black text-white tracking-tight">
-                    ElFabriX Orchestrator
+                    ALStein Orchestrator
                   </span>
                   <span className="px-2 py-0.5 rounded-full text-[9px] font-mono uppercase font-black bg-sky-400/20 text-sky-200 border border-sky-400/30">
                     Drawer
@@ -277,13 +294,12 @@ export const ElFabriXFloatingDrawer: React.FC<ElFabriXFloatingDrawerProps> = ({
             </div>
 
             <div className="flex items-center gap-2">
-              {/* Role Select in Header */}
               <div className="flex items-center gap-1 bg-white/10 px-2.5 py-1 rounded-lg border border-white/15 text-[11px]">
                 <Shield className="w-3 h-3 text-sky-300 shrink-0" />
                 <select
-                  id="elfabrix-drawer-role-select"
+                  id="alstein-drawer-role-select"
                   value={selectedRole}
-                  onChange={(e) => setSelectedRole(e.target.value as any)}
+                  onChange={(e) => setSelectedRole(e.target.value as ALSteinRequestOptions['role'])}
                   aria-label="Select Role"
                   className="bg-transparent text-[11px] font-bold text-white outline-none cursor-pointer"
                 >
@@ -295,9 +311,8 @@ export const ElFabriXFloatingDrawer: React.FC<ElFabriXFloatingDrawerProps> = ({
                 </select>
               </div>
 
-              {/* Close Drawer Button */}
               <button
-                id="elfabrix-close-drawer-btn"
+                id="alstein-close-drawer-btn"
                 onClick={handleClose}
                 title="Close Drawer"
                 className="p-1.5 hover:bg-white/15 rounded-xl text-sky-200 hover:text-white transition-colors cursor-pointer"
@@ -325,7 +340,7 @@ export const ElFabriXFloatingDrawer: React.FC<ElFabriXFloatingDrawerProps> = ({
                   <button
                     key={ch.id}
                     id={`drawer-channel-${ch.id}`}
-                    onClick={() => setSelectedChannel(ch.id as any)}
+                    onClick={() => setSelectedChannel(ch.id as ALSteinRequestOptions['channel'])}
                     title={ch.desc}
                     className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-left transition-all duration-150 cursor-pointer ${
                       active
@@ -352,8 +367,9 @@ export const ElFabriXFloatingDrawer: React.FC<ElFabriXFloatingDrawerProps> = ({
               key={i}
               id={`drawer-quick-${i}`}
               onClick={() => {
-                setSelectedChannel(qa.channel as any);
-                handleSend(qa.prompt);
+                const ch = qa.channel as ALSteinRequestOptions['channel'];
+                setSelectedChannel(ch);
+                void handleSend(qa.prompt, ch);
               }}
               disabled={isProcessing}
               className="px-2.5 py-1 bg-white hover:bg-[#E3EDFA] hover:text-[#002B6D] text-slate-700 rounded-md text-[11px] font-medium transition border border-slate-200 flex items-center gap-1 shrink-0 whitespace-nowrap cursor-pointer disabled:opacity-50"
@@ -374,7 +390,7 @@ export const ElFabriXFloatingDrawer: React.FC<ElFabriXFloatingDrawerProps> = ({
                 className={`flex flex-col ${isUser ? 'items-end' : 'items-start'} space-y-1`}
               >
                 <div className="flex items-center gap-2 px-1 text-[10px] text-slate-400 font-mono font-bold">
-                  <span>{isUser ? 'OPERATOR' : 'ELFABRIX'}</span>
+                  <span>{isUser ? 'OPERATOR' : 'ALSTEIN'}</span>
                   <span>•</span>
                   <span>{m.timestamp}</span>
                   <span>•</span>
@@ -387,16 +403,28 @@ export const ElFabriXFloatingDrawer: React.FC<ElFabriXFloatingDrawerProps> = ({
                   className={`rounded-2xl p-4 max-w-[92%] shadow-2xs ${
                     isUser
                       ? 'bg-[#002B6D] text-white rounded-br-none'
+                      : m.isError
+                      ? 'bg-rose-50 text-rose-900 border border-rose-200 rounded-bl-none'
                       : 'bg-white text-slate-800 border border-slate-200/90 rounded-bl-none'
                   }`}
                 >
                   {isUser ? (
                     <p className="whitespace-pre-wrap leading-relaxed font-medium">{m.text}</p>
+                  ) : m.isError ? (
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-1.5 text-rose-700 font-bold text-xs">
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                        <span>Request Failed</span>
+                      </div>
+                      <p className="whitespace-pre-wrap text-[11px] leading-relaxed text-rose-800">{m.text}</p>
+                      <div className="pt-1.5 border-t border-rose-200/70 text-[10px] font-mono text-rose-600">
+                        {m.auditTrailId || 'ALSTEIN-ERROR'}
+                      </div>
+                    </div>
                   ) : (
                     <div className="space-y-2">
                       <div className="prose prose-xs max-w-none text-slate-800 leading-relaxed font-normal">
                         {m.text.split('\n\n').map((block, idx) => {
-                          // Table parser
                           if (block.includes('| :---') || block.startsWith('|')) {
                             const lines = block.trim().split('\n').filter(Boolean);
                             const headerLine = lines[0];
@@ -434,7 +462,6 @@ export const ElFabriXFloatingDrawer: React.FC<ElFabriXFloatingDrawerProps> = ({
                             );
                           }
 
-                          // Headers
                           if (block.startsWith('### ')) {
                             return (
                               <h3 key={idx} className="text-xs font-black text-[#002B6D] uppercase tracking-wide mt-2 mb-1">
@@ -450,7 +477,6 @@ export const ElFabriXFloatingDrawer: React.FC<ElFabriXFloatingDrawerProps> = ({
                             );
                           }
 
-                          // Bullet list
                           if (block.startsWith('- ') || block.startsWith('* ') || block.includes('\n- ') || block.includes('\n* ')) {
                             const items = block.split(/\n[-*] /).filter(Boolean);
                             return (
@@ -472,10 +498,9 @@ export const ElFabriXFloatingDrawer: React.FC<ElFabriXFloatingDrawerProps> = ({
                         })}
                       </div>
 
-                      {/* Audit Log and Copy Actions */}
                       <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400 font-mono">
                         <span className="font-bold text-slate-500">
-                          {m.auditTrailId || 'ELFABRIX-LOG'}
+                          {m.auditTrailId || 'ALSTEIN-LOG'}
                         </span>
                         <button
                           onClick={() => copyToClipboard(m.id, m.text)}
@@ -504,7 +529,7 @@ export const ElFabriXFloatingDrawer: React.FC<ElFabriXFloatingDrawerProps> = ({
           {isProcessing && (
             <div className="flex items-center gap-2 text-slate-500 italic p-2.5 bg-white rounded-xl border border-slate-200/60 w-fit">
               <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#002B6D]" />
-              <span className="text-[11px]">ElFabriX is orchestrating sub-agents & processing payload...</span>
+              <span className="text-[11px]">ALStein is orchestrating sub-agents & processing payload...</span>
             </div>
           )}
           <div ref={messagesEndRef} />
@@ -515,22 +540,22 @@ export const ElFabriXFloatingDrawer: React.FC<ElFabriXFloatingDrawerProps> = ({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              handleSend();
+              void handleSend();
             }}
             className="flex items-center gap-2"
           >
             <input
               ref={inputRef}
-              id="elfabrix-drawer-prompt-input"
+              id="alstein-drawer-prompt-input"
               type="text"
               value={inputPrompt}
               onChange={(e) => setInputPrompt(e.target.value)}
-              placeholder={`Instruct ElFabriX [Channel: ${selectedChannel} | Role: ${selectedRole}]...`}
+              placeholder={`Instruct ALStein [Channel: ${selectedChannel} | Role: ${selectedRole}]...`}
               disabled={isProcessing}
               className="flex-1 bg-slate-50 focus:bg-white border border-slate-300 focus:border-[#002B6D] rounded-xl px-3.5 py-2.5 text-xs outline-none transition-all placeholder:text-slate-400 font-medium"
             />
             <button
-              id="elfabrix-drawer-send-btn"
+              id="alstein-drawer-send-btn"
               type="submit"
               disabled={isProcessing || !inputPrompt.trim()}
               className="px-4 py-2.5 bg-[#002B6D] hover:bg-[#002B6D]/90 active:scale-95 disabled:opacity-40 disabled:pointer-events-none text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs cursor-pointer shrink-0"

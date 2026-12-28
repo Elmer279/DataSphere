@@ -9,21 +9,24 @@ import { OFFICIAL_CLC_DETAILS_LIST } from './clcDetailsData';
 
 export const initialLearningCenters: LearningCenter[] = OFFICIAL_CLC_DETAILS_LIST.map((clc, idx) => ({
   id: `clc-${clc.no || idx + 1}`,
+  no: String(clc.no || idx + 1),
+  code: clc.clcCode || '',
   name: clc.clcName,
   district: clc.district || 'Tarlac City',
   lat: 15.485 + ((idx % 9) * 0.008) - 0.035,
   lng: 120.595 + (Math.floor(idx / 9) * 0.007) - 0.03,
-  teacher: clc.teacherName || 'ALS Mobile Teacher',
+  teacher: clc.teacherName || 'Unassigned',
   enrolled: 0,
   status: 'active' as const,
   facilities: ['Self-Learning Modules (SLMs)', 'Community Learning Facility'],
-  established: '2020-01-01',
-  clcType: clc.type,
-  modality: clc.modality,
-  program: clc.program,
-  address: clc.address,
-  supervisor: clc.psdsSupervisor,
-  contact: clc.contactNumber
+  established: '',
+  category: clc.category || 'Community-Based Learning Centers (CBLCs)',
+  type: clc.type || 'Type 1',
+  modality: clc.modality || 'Face-to-Face',
+  program: clc.program || 'Basic Literacy Program, A&E Elementary and A&E Junior High School',
+  address: clc.address || 'Tarlac City',
+  psdsSupervisor: clc.psdsSupervisor || '',
+  phone: clc.contactNumber || ''
 }));
 
 export function fillRecordDefaults(r: any): LearnerRecord {

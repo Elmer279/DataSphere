@@ -4,6 +4,7 @@
 
 import { LearningCenter } from '../types';
 import { safeJsonParse } from './api';
+import { OFFICIAL_CLC_DETAILS_LIST } from '../data/clcDetailsData';
 
 export const CLC_SPREADSHEET_ID = '1djZnWyRRXKiUZOcf0J7kLiMaz-hnHtiCvqWQbbtO5Pk';
 export const DEFAULT_CLC_LOGO = 'https://assets.zyrosite.com/9YUzPp6Sl5wchwlR/tcsd_als_logo-removebg-preview-MFRKBcgiM2kw9RGR.png';
@@ -433,6 +434,16 @@ export async function syncAllCLCSheets(
           ? (maleVal || 0) + (femaleVal || 0)
           : undefined;
 
+    const normalizedClcName = clc.clcName.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const normalizedDistrict = (clc.district || '').trim().toLowerCase();
+    const matchedOfficial =
+      OFFICIAL_CLC_DETAILS_LIST.find(
+        (item) => item.clcName.toLowerCase().replace(/[^a-z0-9]/g, '') === normalizedClcName
+      ) ||
+      OFFICIAL_CLC_DETAILS_LIST.find(
+        (item) => (item.district || '').trim().toLowerCase() === normalizedDistrict && item.psdsSupervisor
+      );
+
     masterMap.set(nameKey, {
       id: `clc-${code.replace(/[^a-zA-Z0-9]/g, '') || i}`,
       no: clc.no || String(i + 1),
@@ -443,13 +454,14 @@ export async function syncAllCLCSheets(
       district: clc.district || 'Central A',
       category: clc.category || 'Community-Based Learning Centers (CBLCs)',
       type: clc.type || 'Type 1',
-      established: clc.yearEstablished || '2019',
+      established: clc.yearEstablished || '',
       modality: clc.modality || 'Face-to-Face',
       program: clc.program || 'Basic Literacy Program, A&E Elementary, A&E Junior High School',
       teacher: clc.teacher || 'Unassigned',
       teacherPicture: clc.teacherPicture || '',
       email: clc.email || '',
       phone: clc.phone || '',
+      psdsSupervisor: matchedOfficial?.psdsSupervisor || '',
       partnerName: clc.partnerName || '',
       partnerPosition: clc.partnerPosition || '',
       partnerContact: clc.partnerContact || '',
@@ -460,7 +472,7 @@ export async function syncAllCLCSheets(
       lat,
       lng,
       geolocation: `${lat.toFixed(4)}, ${lng.toFixed(4)}`,
-      enrolled: totalVal !== undefined ? totalVal : 15 + (hashVal % 30),
+      enrolled: totalVal !== undefined ? totalVal : 0,
       status,
       facilities: ['Self-Learning Modules', 'Standard Workbooks', 'Learning Hub Kit'],
       isFromSheet: true

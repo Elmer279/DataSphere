@@ -10,27 +10,23 @@ import {
   Terminal,
   Volume2,
   Share2,
-  ChevronDown,
   MessageSquare,
   AlertCircle,
   Copy,
   Check,
-  Users,
-  Search,
-  ExternalLink,
-  Sliders,
-  CheckCircle2
+  Users
 } from 'lucide-react';
-import { sendMessageToElFabriX, ElFabriXRequestOptions } from '../utils/elfabrixClient';
+import { sendMessageToALStein, ALSteinRequestOptions } from '../utils/alsteinClient';
 
-interface ElFabriXMessage {
+interface ALSteinMessage {
   id: string;
-  sender: 'user' | 'elfabrix';
+  sender: 'user' | 'alstein';
   text: string;
   timestamp: string;
   channel: string;
   role: string;
   auditTrailId?: string;
+  isError?: boolean;
 }
 
 const CHANNELS = [
@@ -71,24 +67,24 @@ const QUICK_ACTIONS = [
   }
 ];
 
-export const ElFabriXConsole: React.FC = () => {
-  const [selectedChannel, setSelectedChannel] = useState<ElFabriXRequestOptions['channel']>('webapp');
-  const [selectedRole, setSelectedRole] = useState<ElFabriXRequestOptions['role']>('admin');
+export const ALSteinConsole: React.FC = () => {
+  const [selectedChannel, setSelectedChannel] = useState<ALSteinRequestOptions['channel']>('webapp');
+  const [selectedRole, setSelectedRole] = useState<ALSteinRequestOptions['role']>('admin');
   const [inputPrompt, setInputPrompt] = useState<string>('');
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [isExpanded, setIsExpanded] = useState<boolean>(true);
 
-  const [messages, setMessages] = useState<ElFabriXMessage[]>([
+  const [messages, setMessages] = useState<ALSteinMessage[]>([
     {
       id: 'init-msg-1',
-      sender: 'elfabrix',
+      sender: 'alstein',
       text: `### Executive Summary\n` +
-        `**ElFabriX Orchestrator Core is Active.**\n` +
+        `**ALStein Orchestrator Core is Active.**\n` +
         `Connected to TCSD ALS DataSphere across 22 Mobile Teachers, 77+ CLCs, Google Drive services, and DepEd policy parsing pipelines.\n\n` +
         `| System / Agent | Action Executed | Channel / Status / Output ID |\n` +
         `| :--- | :--- | :--- |\n` +
-        `| **ElFabriX Core** | Initialized multi-channel router & RBAC guard | ALL_CHANNELS / STANDBY / ORCH-MAIN-DASH |\n` +
+        `| **ALStein Core** | Initialized multi-channel router & RBAC guard | ALL_CHANNELS / STANDBY / ORCH-MAIN-DASH |\n` +
         `| **Supervisory Roster** | Ingested 22-Teacher scope across all learning sites | INTERNAL / READY / SUPV-22T |\n` +
         `| **DepEd Ingestion** | Prepared 3-bullet summary engine for DO & DM issuances | CLOUD_SCRAPER / ACTIVE / DEPED-RO3 |\n\n` +
         `### Next Steps & Recommendations\n` +
@@ -97,7 +93,7 @@ export const ElFabriXConsole: React.FC = () => {
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       channel: 'webapp',
       role: 'admin',
-      auditTrailId: 'ELFABRIX-INIT-READY'
+      auditTrailId: 'ALSTEIN-INIT-READY'
     }
   ]);
 
@@ -107,51 +103,52 @@ export const ElFabriXConsole: React.FC = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const handleSend = async (overridePrompt?: string) => {
-    const promptToSend = (overridePrompt || inputPrompt).trim();
+  const handleSend = async (overridePrompt?: string, overrideChannel?: ALSteinRequestOptions['channel']) => {
+    const promptToSend = (overridePrompt ?? inputPrompt).trim();
+    const channelToUse = overrideChannel || selectedChannel || 'webapp';
+    const roleToUse = selectedRole || 'admin';
     if (!promptToSend || isProcessing) return;
 
-    const userMessageId = `user-${Date.now()}`;
-    const userMsg: ElFabriXMessage = {
-      id: userMessageId,
+    const userMsg: ALSteinMessage = {
+      id: `user-${Date.now()}`,
       sender: 'user',
       text: promptToSend,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      channel: selectedChannel || 'webapp',
-      role: selectedRole || 'admin'
+      channel: channelToUse,
+      role: roleToUse
     };
 
     setMessages(prev => [...prev, userMsg]);
-    if (!overridePrompt) setInputPrompt('');
+    if (overridePrompt === undefined) setInputPrompt('');
     setIsProcessing(true);
 
     try {
-      const reply = await sendMessageToElFabriX(promptToSend, {
-        channel: selectedChannel,
-        role: selectedRole
+      const result = await sendMessageToALStein(promptToSend, {
+        channel: channelToUse,
+        role: roleToUse
       });
 
-      const elfabrixMsg: ElFabriXMessage = {
-        id: `elfabrix-${Date.now()}`,
-        sender: 'elfabrix',
-        text: reply,
+      const alsteinMsg: ALSteinMessage = {
+        id: `alstein-${Date.now()}`,
+        sender: 'alstein',
+        text: result.reply,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        channel: selectedChannel || 'webapp',
-        role: selectedRole || 'admin',
-        auditTrailId: `ELFABRIX-${Date.now().toString().slice(-6)}`
+        channel: result.channel || channelToUse,
+        role: result.role || roleToUse,
+        auditTrailId: result.auditTrailId || `ALSTEIN-${Date.now().toString().slice(-6)}`
       };
 
-      setMessages(prev => [...prev, elfabrixMsg]);
+      setMessages(prev => [...prev, alsteinMsg]);
     } catch (err: any) {
-      const errorMsg: ElFabriXMessage = {
+      const errorMsg: ALSteinMessage = {
         id: `err-${Date.now()}`,
-        sender: 'elfabrix',
-        text: `### Execution Exception\n` +
-          `Failed to process prompt via ElFabriX: ${err.message || err}.\n` +
-          `Please check network connection or retry.`,
+        sender: 'alstein',
+        text: err?.message || 'Unable to process request via ALStein. Please verify server connectivity and configuration.',
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        channel: selectedChannel || 'webapp',
-        role: selectedRole || 'admin'
+        channel: channelToUse,
+        role: roleToUse,
+        auditTrailId: err?.auditTrailId || `ALSTEIN-ERR-${Date.now().toString().slice(-6)}`,
+        isError: true
       };
       setMessages(prev => [...prev, errorMsg]);
     } finally {
@@ -166,7 +163,7 @@ export const ElFabriXConsole: React.FC = () => {
   };
 
   return (
-    <div id="elfabrix-main-dashboard-console" className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden transition-all duration-200">
+    <div id="alstein-main-dashboard-console" className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden transition-all duration-200">
       {/* Console Header */}
       <div className="bg-gradient-to-r from-[#001D4A] via-[#002B6D] to-[#0A4EA3] text-white p-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -185,7 +182,7 @@ export const ElFabriXConsole: React.FC = () => {
                 </span>
               </div>
               <h2 className="text-xl md:text-2xl font-black tracking-tight text-white flex items-center gap-2 mt-0.5">
-                ElFabriX Central Orchestrator Console
+                ALStein Central Orchestrator Console
               </h2>
               <p className="text-xs text-sky-100/80 font-normal">
                 Intelligent bridge connecting WebApp, Voice, Telegram, Facebook Messenger, 22-Teacher supervision, and DepEd policy scraping.
@@ -194,15 +191,14 @@ export const ElFabriXConsole: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-3 self-end md:self-auto">
-            {/* RBAC Selector */}
             <div className="flex items-center gap-1.5 bg-white/10 backdrop-blur-md px-3 py-1.5 rounded-xl border border-white/15">
               <Shield className="w-3.5 h-3.5 text-sky-300 shrink-0" />
               <span className="text-[10px] text-sky-200 uppercase font-mono font-bold">Role:</span>
               <select
-                id="elfabrix-role-select"
+                id="alstein-role-select"
                 value={selectedRole}
-                onChange={(e) => setSelectedRole(e.target.value as any)}
-                aria-label="Select ElFabriX Role"
+                onChange={(e) => setSelectedRole(e.target.value as ALSteinRequestOptions['role'])}
+                aria-label="Select ALStein Role"
                 className="bg-transparent text-xs font-bold text-white outline-none cursor-pointer focus:ring-0"
               >
                 {ROLES.map(r => (
@@ -213,7 +209,6 @@ export const ElFabriXConsole: React.FC = () => {
               </select>
             </div>
 
-            {/* Toggle Expand/Collapse */}
             <button
               onClick={() => setIsExpanded(!isExpanded)}
               className="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1 border border-white/15 cursor-pointer"
@@ -242,7 +237,7 @@ export const ElFabriXConsole: React.FC = () => {
                   <button
                     key={ch.id}
                     id={`channel-btn-${ch.id}`}
-                    onClick={() => setSelectedChannel(ch.id as any)}
+                    onClick={() => setSelectedChannel(ch.id as ALSteinRequestOptions['channel'])}
                     className={`flex items-center gap-2 p-2.5 rounded-xl text-left transition-all duration-150 cursor-pointer ${
                       active
                         ? 'bg-white text-[#002B6D] font-black shadow-md scale-[1.02]'
@@ -264,7 +259,6 @@ export const ElFabriXConsole: React.FC = () => {
       {/* Main Console Body */}
       {isExpanded && (
         <div className="p-5 space-y-4">
-          {/* Quick Action Chips */}
           <div className="space-y-1.5">
             <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold flex items-center gap-1">
               <Sparkles className="w-3 h-3 text-amber-500" /> Quick Supervision & Ingestion Prompts
@@ -275,8 +269,9 @@ export const ElFabriXConsole: React.FC = () => {
                   key={i}
                   id={`quick-action-btn-${i}`}
                   onClick={() => {
-                    setSelectedChannel(qa.channel as any);
-                    handleSend(qa.prompt);
+                    const ch = qa.channel as ALSteinRequestOptions['channel'];
+                    setSelectedChannel(ch);
+                    void handleSend(qa.prompt, ch);
                   }}
                   disabled={isProcessing}
                   className="px-3 py-1.5 bg-slate-100 hover:bg-[#E3EDFA] hover:text-[#002B6D] text-slate-700 rounded-lg text-xs font-semibold transition-all duration-150 border border-slate-200/60 flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
@@ -288,7 +283,6 @@ export const ElFabriXConsole: React.FC = () => {
             </div>
           </div>
 
-          {/* Interactive Chat Stream */}
           <div className="bg-slate-50 border border-slate-200/70 rounded-xl p-4 max-h-[420px] overflow-y-auto space-y-4 font-sans text-xs">
             {messages.map((m) => {
               const isUser = m.sender === 'user';
@@ -298,7 +292,7 @@ export const ElFabriXConsole: React.FC = () => {
                   className={`flex flex-col ${isUser ? 'items-end' : 'items-start'} space-y-1`}
                 >
                   <div className="flex items-center gap-2 px-1 text-[10px] text-slate-400 font-mono font-bold">
-                    <span>{isUser ? 'OPERATOR' : 'ELFABRIX ORCHESTRATOR'}</span>
+                    <span>{isUser ? 'OPERATOR' : 'ALSTEIN ORCHESTRATOR'}</span>
                     <span>•</span>
                     <span className="text-slate-500">{m.timestamp}</span>
                     <span>•</span>
@@ -311,17 +305,28 @@ export const ElFabriXConsole: React.FC = () => {
                     className={`rounded-2xl p-4 max-w-4xl shadow-2xs ${
                       isUser
                         ? 'bg-[#002B6D] text-white rounded-br-none'
+                        : m.isError
+                        ? 'bg-rose-50 text-rose-900 border border-rose-200 rounded-bl-none'
                         : 'bg-white text-slate-800 border border-slate-200/80 rounded-bl-none'
                     }`}
                   >
                     {isUser ? (
                       <p className="whitespace-pre-wrap leading-relaxed font-medium">{m.text}</p>
+                    ) : m.isError ? (
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-1.5 text-rose-700 font-bold text-xs">
+                          <AlertCircle className="w-4 h-4 shrink-0" />
+                          <span>Request Failed</span>
+                        </div>
+                        <p className="whitespace-pre-wrap text-[11.5px] leading-relaxed text-rose-800">{m.text}</p>
+                        <div className="pt-1.5 border-t border-rose-200/70 text-[10px] font-mono text-rose-600">
+                          {m.auditTrailId || 'ALSTEIN-ERROR'}
+                        </div>
+                      </div>
                     ) : (
                       <div className="space-y-2.5">
-                        {/* Render simple markdown layout */}
                         <div className="prose prose-xs max-w-none text-slate-800 leading-relaxed font-normal">
                           {m.text.split('\n\n').map((block, idx) => {
-                            // Check if block is a table
                             if (block.includes('| :---') || block.startsWith('|')) {
                               const lines = block.trim().split('\n').filter(Boolean);
                               const headerLine = lines[0];
@@ -359,7 +364,6 @@ export const ElFabriXConsole: React.FC = () => {
                               );
                             }
 
-                            // Check headers
                             if (block.startsWith('### ')) {
                               return (
                                 <h3 key={idx} className="text-xs font-black text-[#002B6D] uppercase tracking-wide mt-2 mb-1">
@@ -375,7 +379,6 @@ export const ElFabriXConsole: React.FC = () => {
                               );
                             }
 
-                            // Check bullet list
                             if (block.startsWith('- ') || block.startsWith('* ') || block.includes('\n- ') || block.includes('\n* ')) {
                               const items = block.split(/\n[-*] /).filter(Boolean);
                               return (
@@ -397,11 +400,10 @@ export const ElFabriXConsole: React.FC = () => {
                           })}
                         </div>
 
-                        {/* Audit Trail ID & Action Bar */}
                         <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400 font-mono">
                           <div className="flex items-center gap-2">
                             <span className="font-bold text-slate-500">
-                              {m.auditTrailId || 'ELFABRIX-LOG'}
+                              {m.auditTrailId || 'ALSTEIN-LOG'}
                             </span>
                             <span>•</span>
                             <span className="text-emerald-600 font-bold">RBAC Verified</span>
@@ -433,31 +435,30 @@ export const ElFabriXConsole: React.FC = () => {
             {isProcessing && (
               <div className="flex items-center gap-2 text-slate-500 italic p-2 bg-white rounded-xl border border-slate-200/60 w-fit">
                 <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#002B6D]" />
-                <span>ElFabriX is orchestrating sub-agents & processing payload...</span>
+                <span>ALStein is orchestrating sub-agents & processing payload...</span>
               </div>
             )}
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Input Prompt Box */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              handleSend();
+              void handleSend();
             }}
             className="flex items-center gap-2"
           >
             <input
-              id="elfabrix-prompt-input"
+              id="alstein-prompt-input"
               type="text"
               value={inputPrompt}
               onChange={(e) => setInputPrompt(e.target.value)}
-              placeholder={`Send instruction to ElFabriX under [Channel: ${selectedChannel} | Role: ${selectedRole}]...`}
+              placeholder={`Send instruction to ALStein under [Channel: ${selectedChannel} | Role: ${selectedRole}]...`}
               disabled={isProcessing}
               className="flex-1 bg-slate-50 focus:bg-white border border-slate-300 focus:border-[#002B6D] rounded-xl px-4 py-3 text-xs outline-none transition-all placeholder:text-slate-400 font-medium"
             />
             <button
-              id="elfabrix-send-btn"
+              id="alstein-send-btn"
               type="submit"
               disabled={isProcessing || !inputPrompt.trim()}
               className="px-5 py-3 bg-[#002B6D] hover:bg-[#002B6D]/90 active:scale-95 disabled:opacity-40 disabled:pointer-events-none text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-xs cursor-pointer shrink-0"

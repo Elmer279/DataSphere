@@ -33,7 +33,7 @@ import {
   PieChart
 } from 'lucide-react';
 import { LearningCenter, LearnerRecord } from '../types';
-import { ElFabriXConsole } from './ElFabriXConsole';
+import { ALSteinConsole } from './ALSteinConsole';
 
 interface BiometricLearner {
   id: string; // Learner reference or unique ID
@@ -993,8 +993,8 @@ export default function DigitalAttendanceView({
       {activeSubTab === 'terminal' && (
         <div className="space-y-6 w-full">
           
-          {/* Central Orchestrator Console: ElFabriX */}
-          <ElFabriXConsole />
+          {/* Central Orchestrator Console: ALStein */}
+          <ALSteinConsole />
 
           {/* Terminal Configuration Parameters - Full-width Above */}
           <div className="bg-white border border-slate-250/90 rounded-2xl p-4 shadow-2xs space-y-3 w-full">

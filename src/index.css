@@ -152,3 +152,66 @@
 .animate-fade-in {
   animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+/* ALSTein Agentic Command Center — Jarvis-Style Holographic Neural Orb */
+@keyframes alsteinOrbSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes alsteinOrbSpinReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes alsteinOrbPulse {
+  0%, 100% {
+    transform: scale(0.95);
+    opacity: 0.78;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+@keyframes alsteinWaveBar {
+  0%, 100% {
+    transform: scaleY(0.28);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 0.95;
+  }
+}
+
+.alstein-orb-spin {
+  animation: alsteinOrbSpin 12s linear infinite;
+}
+
+.alstein-orb-spin-fast {
+  animation: alsteinOrbSpin 4.5s linear infinite;
+}
+
+.alstein-orb-spin-reverse {
+  animation: alsteinOrbSpinReverse 8s linear infinite;
+}
+
+.alstein-orb-pulse {
+  animation: alsteinOrbPulse 3.2s ease-in-out infinite;
+}
+
+.alstein-wave-bar {
+  animation: alsteinWaveBar 1.4s ease-in-out infinite;
+  transform-origin: center;
+}
+
