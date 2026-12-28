@@ -946,12 +946,67 @@ app.get(['/auth/callback', '/auth/callback/'], async (req, res): Promise<any> =>
   }
 });
 
-const MY_SECRET_KEY = "evf-datasphere-secret-key-11021973";
+// Attendance write key is read from the environment only — never hardcode it or ship it to the browser.
+const MY_SECRET_KEY = process.env.ATTENDANCE_API_KEY || process.env.APPS_SCRIPT_API_KEY || "";
+
+/**
+ * Persists an attendance log locally and appends it to the Attendance_Log sheet tab.
+ * Shared by the same-origin UI route and the key-guarded legacy route.
+ */
+async function recordAttendance(data: any) {
+  const attendanceFilePath = path.join(LOCAL_DB_DIR, 'attendance_api_logs.json');
+  let localLogs: any[] = [];
+  if (fs.existsSync(attendanceFilePath)) {
+    try {
+      localLogs = JSON.parse(fs.readFileSync(attendanceFilePath, 'utf8'));
+    } catch (e) {
+      console.error("Error reading local attendance logs:", e);
+    }
+  }
+  const newLog = {
+    id: crypto.randomUUID(),
+    timestamp: new Date().toISOString(),
+    ...data
+  };
+  localLogs.push(newLog);
+  fs.writeFileSync(attendanceFilePath, JSON.stringify(localLogs, null, 2), 'utf8');
+
+  // Sync/Append directly to Google Sheet "Attendance_Log" tab
+  const defaultSpreadsheetId = '1Z-GsOOh5DV5CSilR7AZFZX_s1K1ktvC7sVVgFcJR3o0';
+  const rowData = [
+    localLogs.length,
+    newLog.timestamp,
+    newLog.name || newLog.learnerName || data?.name || data?.learnerName || "Unknown Learner",
+    newLog.clc || newLog.learningCenter || data?.clc || data?.learningCenter || "Unknown CLC",
+    newLog.status || data?.status || "SUCCESS",
+    newLog.remarks || data?.remarks || ""
+  ];
+
+  try {
+    await appendRowData(defaultSpreadsheetId, formatTabRange('Attendance_Log', "A1"), rowData);
+  } catch (sheetErr: any) {
+    console.log("[Attendance API] Sheets append skipped/failed, saved to local cache:", sheetErr.message);
+  }
+
+  return newLog;
+}
+
+// Same-origin endpoint used by the app UI. Requires no client-held secret because the
+// browser never needs to prove a shared key for a call to its own origin.
+app.post('/api/attendance/log', async (req, res): Promise<any> => {
+  try {
+    const newLog = await recordAttendance(req.body?.data || req.body || {});
+    return res.json({ success: true, message: "Attendance successfully recorded", record: newLog });
+  } catch (err: any) {
+    console.error("[Attendance API] Error processing attendance:", err);
+    return res.status(500).json({ success: false, error: err.message || String(err) });
+  }
+});
 
 app.post('/', async (req, res): Promise<any> => {
   const providedKey = req.headers['x-api-key'] || req.headers['X-API-KEY'] || req.query['X-API-KEY'] || req.body?.providedKey;
-  
-  if (providedKey !== MY_SECRET_KEY) {
+
+  if (!MY_SECRET_KEY || providedKey !== MY_SECRET_KEY) {
     return res.status(401).send("Unauthorized");
   }
 
@@ -959,40 +1014,7 @@ app.post('/', async (req, res): Promise<any> => {
   if (action === "addAttendance") {
     console.log("[Attendance API] Received addAttendance action with data:", data);
     try {
-      const attendanceFilePath = path.join(LOCAL_DB_DIR, 'attendance_api_logs.json');
-      let localLogs: any[] = [];
-      if (fs.existsSync(attendanceFilePath)) {
-        try {
-          localLogs = JSON.parse(fs.readFileSync(attendanceFilePath, 'utf8'));
-        } catch (e) {
-          console.error("Error reading local attendance logs:", e);
-        }
-      }
-      const newLog = {
-        id: crypto.randomUUID(),
-        timestamp: new Date().toISOString(),
-        ...data
-      };
-      localLogs.push(newLog);
-      fs.writeFileSync(attendanceFilePath, JSON.stringify(localLogs, null, 2), 'utf8');
-
-      // Sync/Append directly to Google Sheet "Attendance_Log" tab
-      const defaultSpreadsheetId = '1Z-GsOOh5DV5CSilR7AZFZX_s1K1ktvC7sVVgFcJR3o0';
-      const rowData = [
-        localLogs.length,
-        newLog.timestamp,
-        newLog.name || newLog.learnerName || data?.name || data?.learnerName || "Unknown Learner",
-        newLog.clc || newLog.learningCenter || data?.clc || data?.learningCenter || "Unknown CLC",
-        newLog.status || data?.status || "SUCCESS",
-        newLog.remarks || data?.remarks || ""
-      ];
-
-      try {
-        await appendRowData(defaultSpreadsheetId, formatTabRange('Attendance_Log', "A1"), rowData);
-      } catch (sheetErr: any) {
-        console.log("[Attendance API] Sheets append skipped/failed, saved to local cache:", sheetErr.message);
-      }
-
+      const newLog = await recordAttendance(data);
       return res.json({ success: true, message: "Attendance successfully recorded", record: newLog });
     } catch (err: any) {
       console.error("[Attendance API] Error processing attendance:", err);
@@ -4690,7 +4712,7 @@ app.post('/api/sheets/push', async (req, res): Promise<any> => {
 
   try {
     const payload = {
-      token: "TCSD_ALS_SECRET_KEY",
+      token: process.env.APPS_SCRIPT_API_KEY || "",
       record: record
     };
 
@@ -4698,7 +4720,7 @@ app.post('/api/sheets/push', async (req, res): Promise<any> => {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-API-KEY": "evf-datasphere-secret-key-11021973"
+        "X-API-KEY": process.env.APPS_SCRIPT_API_KEY || ""
       },
       body: JSON.stringify(payload)
     });
@@ -4852,10 +4874,10 @@ app.post('/api/sheets/append', async (req, res): Promise<any> => {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              'X-API-KEY': 'evf-datasphere-secret-key-11021973'
+              'X-API-KEY': process.env.APPS_SCRIPT_API_KEY || ""
             },
             body: JSON.stringify({
-              token: "TCSD_ALS_SECRET_KEY",
+              token: process.env.APPS_SCRIPT_API_KEY || "",
               action: "append_generic",
               tabName: targetTab,
               rowData: rowData
@@ -4946,10 +4968,10 @@ app.put('/api/sheets/update', async (req, res): Promise<any> => {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              'X-API-KEY': 'evf-datasphere-secret-key-11021973'
+              'X-API-KEY': process.env.APPS_SCRIPT_API_KEY || ""
             },
             body: JSON.stringify({
-              token: "TCSD_ALS_SECRET_KEY",
+              token: process.env.APPS_SCRIPT_API_KEY || "",
               action: "update_generic",
               tabName: tabName,
               range: range,

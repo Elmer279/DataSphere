@@ -667,14 +667,12 @@ export default function DigitalAttendanceView({
 
       let syncedCount = 0;
       for (const log of attendanceLogs) {
-        const response = await fetch('/', {
+        const response = await fetch('/api/attendance/log', {
           method: 'POST',
           headers: {
-            'Content-Type': 'application/json',
-            'X-API-KEY': 'evf-datasphere-secret-key-11021973'
+            'Content-Type': 'application/json'
           },
           body: JSON.stringify({
-            action: 'addAttendance',
             data: {
               name: log.name,
               clc: stats.activeCenterName,

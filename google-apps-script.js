@@ -13,8 +13,10 @@
  * 9. Copy the generated "Web App URL" and paste it into the TCSD ALS DataSphere Admin Hub!
  */
 
-const SECRET_API_TOKEN = "TCSD_ALS_SECRET_KEY";
-const MY_SECRET_KEY = "evf-datasphere-secret-key-11021973"; // You define this here
+// IMPORTANT: Replace the placeholder below with your own secret string before
+// deploying. Never commit a real secret to source control.
+const SECRET_API_TOKEN = "YOUR_SECRET_TOKEN";
+const MY_SECRET_KEY = "YOUR_SECRET_TOKEN"; // You define this here
 
 /**
  * Handle HTTP GET Requests.
@@ -137,6 +139,11 @@ function doPost(e) {
       var body = JSON.parse(e.postData.contents);
       providedKey = body['X-API-KEY'] || body['x-api-key'] || body.token;
     } catch(err) {}
+  }
+
+  // Refuse to run with the unconfigured placeholder token.
+  if (MY_SECRET_KEY === "YOUR_SECRET_TOKEN" || SECRET_API_TOKEN === "YOUR_SECRET_TOKEN") {
+    return ContentService.createTextOutput("Server not configured: set a secret token before deploying.").setMimeType(ContentService.MimeType.TEXT);
   }
 
   if (providedKey !== MY_SECRET_KEY && providedKey !== SECRET_API_TOKEN) {

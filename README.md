@@ -1,6 +1,6 @@
 # TCSD ALS DataSphere 2026
 
-[![GitHub repository](https://img.shields.io/badge/GitHub-Elmer279%2FTCSDALSDataSphere2026-181717?style=flat&logo=github)](https://github.com/Elmer279/TCSDALSDataSphere2026)
+[![GitHub repository](https://img.shields.io/badge/GitHub-Elmer279%2FDataSphere-181717?style=flat&logo=github)](https://github.com/Elmer279/DataSphere)
 [![DepEd Philippines](https://img.shields.io/badge/DepEd-Region%20III%20--%20Tarlac%20City-002B6D?style=flat)](https://www.deped.gov.ph/)
 [![Alternative Learning System](https://img.shields.io/badge/ALS-Lifelong%20Learning-008037?style=flat)](https://www.deped.gov.ph/k-to-12/inclusive-education/about-alternative-learning-system/)
 
@@ -60,8 +60,8 @@
 ### Installation
 ```bash
 # Clone the repository
-git clone https://github.com/Elmer279/TCSDALSDataSphere2026.git
-cd TCSDALSDataSphere2026
+git clone https://github.com/Elmer279/DataSphere.git
+cd DataSphere
 
 # Install dependencies
 npm install
@@ -80,7 +80,7 @@ The application will start on `http://localhost:3000`.
 ## 🔐 Git & GitHub Integration
 
 This repository is configured to sync with:
-- **Repository**: [`https://github.com/Elmer279/TCSDALSDataSphere2026`](https://github.com/Elmer279/TCSDALSDataSphere2026)
+- **Repository**: [`https://github.com/Elmer279/DataSphere`](https://github.com/Elmer279/DataSphere)
 - **Primary Branch**: `main`
 
 ### Pushing Updates

@@ -6,9 +6,11 @@ This script connects to the Google Spreadsheet "Class Program" (ID: 1X2yzbCNfoXj
 and retrieves specific schedule data for Row 5, 6, and 7 on Monday, Tuesday, Wednesday, Thursday, and Friday.
 
 Authentication Methods:
-1. Google Service Account Auth (using 'gstore-keys.json')
-2. Google API Key Auth (using 'AIzaSyBwMPeVi6Sq16gaCV0HGU_WZySkxUZZvCw')
+1. Google Service Account Auth (key file from GOOGLE_APPLICATION_CREDENTIALS, default 'gstore-keys.json')
+2. Google API Key Auth (from the GOOGLE_API_KEY environment variable)
 3. Resilient Public Fallback (using Google Sheets CSV Export with GID targeting for 100% availability)
+
+Secrets are read from the environment; never hardcode keys in this file.
 
 Author: Jarvis (AI Assistant)
 """
@@ -20,10 +22,10 @@ import json
 import urllib.request
 import urllib.parse
 
-# 1. Configuration & Credentials
-SPREADSHEET_ID = "1X2yzbCNfoXjfS7bMYFIPJsCXNW_IPXzkr_spPjNvhVo"
-API_KEY = "AIzaSyBwMPeVi6Sq16gaCV0HGU_WZySkxUZZvCw"
-KEYFILE_PATH = "gstore-keys.json"
+# 1. Configuration & Credentials (secrets come from the environment)
+SPREADSHEET_ID = os.environ.get("ALS_SPREADSHEET_ID", "1X2yzbCNfoXjfS7bMYFIPJsCXNW_IPXzkr_spPjNvhVo")
+API_KEY = os.environ.get("GOOGLE_API_KEY", "")
+KEYFILE_PATH = os.environ.get("GOOGLE_APPLICATION_CREDENTIALS", "gstore-keys.json")
 
 # Target Teachers and their exact Sheet GIDs
 TARGET_SHEETS = {
