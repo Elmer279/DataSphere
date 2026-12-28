@@ -64,7 +64,6 @@ import {
 import { SERVICE_ACCOUNT_EMAIL, hasOfficialSignatories, isFiveSignatorySheet, getDefaultSignatoriesForTeacher, ClassProgramSignaturesData, formatSignatoryName } from '../data/clcDetailsData';
 import { ConsolidatedTeachersScheduleView } from './ConsolidatedTeachersScheduleView';
 import { MonthlyClassroomInstructionReportCard } from './MonthlyClassroomInstructionReportCard';
-import { ALSteinChatbot } from './ALSteinChatbot';
 
 export { formatSignatoryName };
 
@@ -2409,9 +2408,6 @@ export function ClassProgramView({ learningCenters = [], learners = [] }: ClassP
           </div>
         </div>
       )}
-
-      {/* Persistent Assistant Chatbot: ALStein */}
-      <ALSteinChatbot currentTeacherName={selectedTeacherName} />
     </div>
   );
 }

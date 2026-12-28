@@ -25,7 +25,6 @@ import {
   fetchLiveClcDetails
 } from '../utils/classProgramSync';
 import { MonthlyClassroomInstructionReportCard } from './MonthlyClassroomInstructionReportCard';
-import { ALSteinChatbot } from './ALSteinChatbot';
 
 interface ClassProgramDashboardViewProps {
   onNavigateToMatrix?: () => void;
@@ -375,9 +374,6 @@ export function ClassProgramDashboardView({ onNavigateToMatrix }: ClassProgramDa
           })}
         </div>
       </div>
-
-      {/* Persistent Assistant Chatbot: ALStein */}
-      <ALSteinChatbot />
     </div>
   );
 }

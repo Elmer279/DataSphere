@@ -46,10 +46,19 @@ interface Message {
   modelUsed?: string;
   evidenceBasis?: string[];
   metrics?: AlsteinAnalysisResult['metrics'];
+  isError?: boolean;
+  originalQuery?: string;
 }
 
 interface ALSteinChatbotProps {
   currentTeacherName?: string;
+  activeModule?: string;
+  dataSphereContext?: {
+    totalLearners: number;
+    totalLearningCenters: number;
+    totalPartners: number;
+  };
+  onOpenFullView?: () => void;
 }
 
 const SUGGESTED_PROMPTS = [
@@ -61,7 +70,12 @@ const SUGGESTED_PROMPTS = [
   'Check compliance with DepEd Order 005, s. 2024'
 ];
 
-export function ALSteinChatbot({ currentTeacherName }: ALSteinChatbotProps) {
+export function ALSteinChatbot({
+  currentTeacherName,
+  activeModule,
+  dataSphereContext,
+  onOpenFullView
+}: ALSteinChatbotProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
   const [query, setQuery] = useState('');
@@ -74,19 +88,20 @@ export function ALSteinChatbot({ currentTeacherName }: ALSteinChatbotProps) {
     {
       id: 'welcome-msg',
       sender: 'alstein',
-      text: `### 🧪 Salutations! I am ALStein, your Class Program Assistant.\n\n` +
-        `I possess complete real-time knowledge of all **17 Mobile Teachers**, **77+ Community Learning Centers (CLCs)**, and the statutory guidelines of **DepEd Order No. 005, s. 2024** and the **Magna Carta for Public School Teachers (RA 4670)**.\n\n` +
-        `How may I assist you today? You can ask me for:\n` +
+      text: `### Salutations! I am ALStein - TCSD ALS AI Agent.\n\n` +
+        `I assist across the entire **TCSD ALS DataSphere** — Literacy Mapping, CLCs, Partners, ALS Passers, **17 Mobile Teachers**, and statutory guidelines under **DepEd Order No. 005, s. 2024** and **RA 4670**.\n\n` +
+        `Ask me for:\n` +
+        `- **Division summaries & priorities** across live modules\n` +
         `- **Probability assessments & scenario simulations** (e.g. *“What if enrollment increases by 20%?”*)\n` +
-        `- **Correlation analysis** (e.g. *“Correlation between attendance and completion rates”*)\n` +
-        `- **Schedule summaries & optimizations** (e.g. *“Highlight conflicts or teacher load balance”*)\n` +
+        `- **Correlation analysis** & **schedule optimizations**\n` +
         `- **Evidence & audit-ready references** for all calculations.`,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       auditTrailId: 'ALS-INIT-SYSTEM',
+      modelUsed: 'ALStein Ready',
       evidenceBasis: [
         'DepEd Order No. 005, s. 2024',
         'Magna Carta for Public School Teachers (RA 4670)',
-        'Division-Wide Mobile Teachers Weekly Schedule Masterlist'
+        'TCSD ALS DataSphere Live Context'
       ]
     }
   ]);
@@ -111,6 +126,30 @@ export function ALSteinChatbot({ currentTeacherName }: ALSteinChatbotProps) {
     return buildClassProgramKnowledgeContext();
   }, []);
 
+  const runOfflineEngine = (textToRun: string) => {
+    const localResult = processLocalAlsteinQuery(textToRun);
+    const localResponse: Message = {
+      id: `msg-${Date.now()}-local`,
+      sender: 'alstein',
+      text: localResult.answer,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      auditTrailId: localResult.auditTrailId,
+      modelUsed: `${localResult.modelUsed} (Offline Engine)`,
+      evidenceBasis: localResult.evidenceBasis,
+      metrics: localResult.metrics
+    };
+    setMessages(prev => [...prev, localResponse]);
+    saveAuditLog({
+      id: localResult.auditTrailId,
+      query: textToRun,
+      timestamp: localResult.timestamp,
+      answerPreview: localResult.answer.substring(0, 140) + '...',
+      evidenceCount: localResult.evidenceBasis.length,
+      mode: 'statistical_engine'
+    });
+    setAuditLogs(getAuditLogs());
+  };
+
   const handleSendMessage = async (customText?: string) => {
     const textToSend = (customText || query).trim();
     if (!textToSend || isLoading) return;
@@ -122,131 +161,89 @@ export function ALSteinChatbot({ currentTeacherName }: ALSteinChatbotProps) {
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
 
+    const historyPayload = messages
+      .filter(m => m.id !== 'welcome-msg' && !m.isError)
+      .slice(-8)
+      .map(m => ({
+        role: m.sender === 'user' ? 'user' : 'assistant',
+        text: m.text
+      }));
+
     setMessages(prev => [...prev, userMessage]);
     setQuery('');
     setIsLoading(true);
 
     try {
-      // 1. First attempt full-stack call to Gemini API endpoint
       const response = await fetch('/api/alstein/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           query: textToSend,
+          history: historyPayload,
           classProgramContext: {
             ...liveKnowledge,
             selectedTeacher: currentTeacherName || 'All Teachers'
+          },
+          dataSphereContext: {
+            activeModule: activeModule || 'Dashboard',
+            ...(dataSphereContext || {})
           }
         })
       });
 
-      let alsteinResponse: Message;
+      const data = await response.json().catch(() => null);
 
-      if (response.ok) {
-        const data = await response.json();
-        if (data.success && data.answer) {
-          alsteinResponse = {
-            id: `msg-${Date.now()}-alstein`,
-            sender: 'alstein',
-            text: data.answer,
-            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            auditTrailId: data.auditTrailId,
-            modelUsed: data.modelUsed || 'gemini-3.8-flash',
-            evidenceBasis: data.evidenceBasis || [
-              'DepEd Order No. 005, s. 2024',
-              'Magna Carta for Public School Teachers (RA 4670)',
-              'TCSD Class Program Database'
-            ]
-          };
-
-          // Save audit log
-          const newAuditLog: AlsteinAuditLog = {
-            id: data.auditTrailId || `ALS-AUDIT-${Date.now()}`,
-            query: textToSend,
-            timestamp: new Date().toISOString(),
-            answerPreview: data.answer.substring(0, 140) + '...',
-            evidenceCount: data.evidenceBasis?.length || 3,
-            mode: 'gemini'
-          };
-          saveAuditLog(newAuditLog);
-          setAuditLogs(getAuditLogs());
-        } else {
-          // Fallback to local deterministic agentic engine
-          const localResult = processLocalAlsteinQuery(textToSend);
-          alsteinResponse = {
-            id: `msg-${Date.now()}-alstein`,
-            sender: 'alstein',
-            text: localResult.answer,
-            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            auditTrailId: localResult.auditTrailId,
-            modelUsed: localResult.modelUsed,
-            evidenceBasis: localResult.evidenceBasis,
-            metrics: localResult.metrics
-          };
-
-          const newAuditLog: AlsteinAuditLog = {
-            id: localResult.auditTrailId,
-            query: textToSend,
-            timestamp: localResult.timestamp,
-            answerPreview: localResult.answer.substring(0, 140) + '...',
-            evidenceCount: localResult.evidenceBasis.length,
-            mode: 'statistical_engine'
-          };
-          saveAuditLog(newAuditLog);
-          setAuditLogs(getAuditLogs());
-        }
-      } else {
-        // Fallback to local deterministic agentic engine
-        const localResult = processLocalAlsteinQuery(textToSend);
-        alsteinResponse = {
+      if (response.ok && data?.success && data?.answer) {
+        const alsteinResponse: Message = {
           id: `msg-${Date.now()}-alstein`,
           sender: 'alstein',
-          text: localResult.answer,
+          text: data.answer,
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          auditTrailId: localResult.auditTrailId,
-          modelUsed: localResult.modelUsed,
-          evidenceBasis: localResult.evidenceBasis,
-          metrics: localResult.metrics
+          auditTrailId: data.auditTrailId,
+          modelUsed: data.modelUsed || 'gemini-helium',
+          evidenceBasis: data.evidenceBasis || [
+            'DepEd Order No. 005, s. 2024',
+            'Magna Carta for Public School Teachers (RA 4670)',
+            'TCSD ALS DataSphere Live Context'
+          ]
         };
 
-        const newAuditLog: AlsteinAuditLog = {
-          id: localResult.auditTrailId,
+        saveAuditLog({
+          id: data.auditTrailId || `ALS-AUDIT-${Date.now()}`,
           query: textToSend,
-          timestamp: localResult.timestamp,
-          answerPreview: localResult.answer.substring(0, 140) + '...',
-          evidenceCount: localResult.evidenceBasis.length,
-          mode: 'statistical_engine'
-        };
-        saveAuditLog(newAuditLog);
+          timestamp: data.timestamp || new Date().toISOString(),
+          answerPreview: data.answer.substring(0, 140) + '...',
+          evidenceCount: data.evidenceBasis?.length || 3,
+          mode: 'gemini'
+        });
         setAuditLogs(getAuditLogs());
+        setMessages(prev => [...prev, alsteinResponse]);
+      } else {
+        setMessages(prev => [
+          ...prev,
+          {
+            id: `msg-${Date.now()}-err`,
+            sender: 'alstein',
+            text: data?.error || `Unable to reach ALStein AI service (HTTP ${response.status}).`,
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            auditTrailId: data?.auditTrailId,
+            isError: true,
+            originalQuery: textToSend
+          }
+        ]);
       }
-
-      setMessages(prev => [...prev, alsteinResponse]);
-    } catch (err) {
-      // Local fallback on network error
-      const localResult = processLocalAlsteinQuery(textToSend);
-      const fallbackResponse: Message = {
-        id: `msg-${Date.now()}-alstein`,
-        sender: 'alstein',
-        text: localResult.answer,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        auditTrailId: localResult.auditTrailId,
-        modelUsed: localResult.modelUsed,
-        evidenceBasis: localResult.evidenceBasis,
-        metrics: localResult.metrics
-      };
-      setMessages(prev => [...prev, fallbackResponse]);
-
-      const newAuditLog: AlsteinAuditLog = {
-        id: localResult.auditTrailId,
-        query: textToSend,
-        timestamp: localResult.timestamp,
-        answerPreview: localResult.answer.substring(0, 140) + '...',
-        evidenceCount: localResult.evidenceBasis.length,
-        mode: 'statistical_engine'
-      };
-      saveAuditLog(newAuditLog);
-      setAuditLogs(getAuditLogs());
+    } catch (err: any) {
+      setMessages(prev => [
+        ...prev,
+        {
+          id: `msg-${Date.now()}-err`,
+          sender: 'alstein',
+          text: `Network error connecting to /api/alstein/chat: ${err?.message || String(err)}.`,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          isError: true,
+          originalQuery: textToSend
+        }
+      ]);
     } finally {
       setIsLoading(false);
     }
@@ -270,7 +267,7 @@ export function ALSteinChatbot({ currentTeacherName }: ALSteinChatbotProps) {
             {/* Tooltip on Hover */}
             <div className="absolute right-full mr-3 top-1/2 -translate-y-1/2 hidden group-hover:flex items-center gap-1.5 bg-slate-900/95 backdrop-blur-md text-white px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-xl whitespace-nowrap pointer-events-none transition-all duration-200 border border-slate-700">
               <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
-              Ask ALStein – Your Class Program Assistant
+              ALStein - TCSD ALS AI Agent
             </div>
 
             {/* Clickable Avatar Icon Button */}
@@ -279,13 +276,13 @@ export function ALSteinChatbot({ currentTeacherName }: ALSteinChatbotProps) {
                 setIsOpen(true);
                 setIsMinimized(false);
               }}
-              title="Ask ALStein – Your Class Program Assistant"
+              title="ALStein - TCSD ALS AI Agent"
               className="relative w-16 h-16 rounded-2xl bg-gradient-to-tr from-[#002B6D] to-blue-600 p-0.5 shadow-2xl hover:scale-105 active:scale-95 transition-all duration-200 focus:outline-hidden focus:ring-4 focus:ring-blue-400/40 cursor-pointer overflow-hidden border-2 border-white/80"
               id="alstein-floating-trigger"
             >
               <img
                 src={alsteinAvatarImg}
-                alt="ALStein Avatar"
+                alt="ALStein - TCSD ALS AI Agent"
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover rounded-[14px]"
               />
@@ -323,18 +320,30 @@ export function ALSteinChatbot({ currentTeacherName }: ALSteinChatbotProps) {
                       ALStein
                     </h4>
                     <span className="px-1.5 py-0.2 rounded-md text-[9px] font-mono font-extrabold bg-blue-400/30 text-blue-200 border border-blue-300/30">
-                      AGENTIC AI
+                      AI AGENT
                     </span>
                   </div>
                   <p className="text-[10.5px] text-blue-100/90 font-medium truncate flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block" />
-                    Class Program Assistant & Advisor
+                    TCSD ALS AI Agent
                   </p>
                 </div>
               </div>
 
               {/* Window Controls */}
               <div className="flex items-center gap-1">
+                {onOpenFullView && (
+                  <button
+                    onClick={() => {
+                      setIsOpen(false);
+                      onOpenFullView();
+                    }}
+                    className="px-2 py-1 hover:bg-white/15 rounded-lg text-[10px] font-bold text-blue-100 hover:text-white transition cursor-pointer"
+                    title="Open full ALStein - TCSD ALS AI Agent workspace"
+                  >
+                    Expand
+                  </button>
+                )}
                 <button
                   onClick={() => setIsMinimized(!isMinimized)}
                   className="p-1.5 hover:bg-white/15 rounded-lg text-blue-200 hover:text-white transition cursor-pointer"
@@ -418,12 +427,41 @@ export function ALSteinChatbot({ currentTeacherName }: ALSteinChatbotProps) {
                             className={`rounded-2xl p-3.5 max-w-[90%] leading-relaxed ${
                               msg.sender === 'user'
                                 ? 'bg-[#002B6D] text-white rounded-br-xs'
+                                : msg.isError
+                                ? 'bg-amber-50 border border-amber-200 text-amber-950 rounded-bl-xs'
                                 : 'bg-slate-50 border border-slate-200/90 text-slate-800 rounded-bl-xs shadow-2xs'
                             }`}
                           >
-                            <div className="prose prose-xs max-w-none text-xs text-inherit space-y-2 whitespace-pre-line">
-                              {msg.text}
-                            </div>
+                            {msg.isError ? (
+                              <div className="space-y-2">
+                                <div className="flex items-start gap-1.5">
+                                  <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                                  <p className="text-[11px] font-medium">{msg.text}</p>
+                                </div>
+                                {msg.originalQuery && (
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleSendMessage(msg.originalQuery)}
+                                      className="px-2.5 py-1 rounded-md bg-[#002B6D] text-white text-[10px] font-bold hover:bg-[#001F52] transition cursor-pointer"
+                                    >
+                                      Retry
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => runOfflineEngine(msg.originalQuery!)}
+                                      className="px-2.5 py-1 rounded-md bg-white border border-amber-300 text-amber-900 text-[10px] font-bold hover:bg-amber-100 transition cursor-pointer"
+                                    >
+                                      Run Offline Engine
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            ) : (
+                              <div className="prose prose-xs max-w-none text-xs text-inherit space-y-2 whitespace-pre-line">
+                                {msg.text}
+                              </div>
+                            )}
 
                             {/* Evidence & Basis Badges */}
                             {msg.evidenceBasis && msg.evidenceBasis.length > 0 && (
@@ -483,9 +521,9 @@ export function ALSteinChatbot({ currentTeacherName }: ALSteinChatbotProps) {
                             )}
 
                             {/* Action Bar (Copy text) */}
-                            {msg.sender === 'alstein' && (
+                            {msg.sender === 'alstein' && !msg.isError && (
                               <div className="mt-2.5 flex items-center justify-between text-[10px] text-slate-400">
-                                <span>{msg.modelUsed || 'gemini-3.8-flash'}</span>
+                                <span>{msg.modelUsed || 'gemini-helium'}</span>
                                 <button
                                   onClick={() => copyToClipboard(msg.text, msg.id)}
                                   className="hover:text-slate-700 transition flex items-center gap-1 cursor-pointer"

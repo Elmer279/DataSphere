@@ -1096,11 +1096,11 @@ app.post('/api/gemini/analyze', async (req, res): Promise<any> => {
   }
 });
 
-// Dedicated ALStein Chatbot & Analytical Agent Endpoint
+// Dedicated ALStein - TCSD ALS AI Agent Endpoint (Interactions API)
 app.post('/api/alstein/chat', async (req, res): Promise<any> => {
-  const { query, history, classProgramContext } = req.body;
-  if (!query) {
-    return res.status(400).json({ error: 'Query is required' });
+  const { query, history, classProgramContext, dataSphereContext } = req.body;
+  if (!query || typeof query !== 'string' || !query.trim()) {
+    return res.status(400).json({ success: false, error: 'A non-empty query is required.' });
   }
 
   const auditTrailId = `ALS-AUDIT-${Date.now()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
@@ -1108,104 +1108,109 @@ app.post('/api/alstein/chat', async (req, res): Promise<any> => {
 
   const ai = getAiClient();
   if (!ai) {
-    return res.json({
-      fallback: true,
+    return res.status(503).json({
+      success: false,
+      code: 'MISSING_API_KEY',
       auditTrailId,
       timestamp,
-      message: "Gemini server client uninitialized, defaulting to local analytical engine."
+      error: 'GEMINI_API_KEY is not configured in the server environment. Please configure it in Settings > Secrets to enable live ALStein AI responses.'
     });
   }
 
   try {
-    const systemInstruction = `You are ALStein, the brilliant, friendly, highly analytical Einstein-inspired AI assistant and agentic intelligence advisor for the Alternative Learning System (ALS) Class Program in the Schools Division Office (SDO) of Tarlac City, Philippines.
+    const systemInstruction = `You are ALStein - TCSD ALS AI Agent, the brilliant, friendly, highly analytical Einstein-inspired AI agent and division intelligence advisor for the Alternative Learning System (ALS) DataSphere in the Schools Division Office (SDO) of Tarlac City, Philippines.
 
-YOUR PERSONA:
-- You are scientifically sharp, encouraging, clear, and audit-ready.
-- You possess complete knowledge of the entire Class Program, DepEd Orders, and ALS regulations.
-- You provide:
-  1. Probability assessments (e.g. likelihood of delays, completion odds)
-  2. Statistical correlation analysis (e.g. attendance vs. completion, facilitator density vs. portfolio turnaround)
-  3. Evidence-based assumptions and basis citations
-  4. Scenario simulations (e.g. "What if enrollment increases by 20%?")
-  5. Schedule conflict detection and load balancing optimizations.
+YOUR PERSONA & SCOPE:
+- Scientifically sharp, encouraging, clear, structured, and audit-ready.
+- You cover the entire TCSD ALS DataSphere ecosystem:
+  1. Overall Division Analytics & KPIs
+  2. Literacy Mapping & Learner Masterlist (AF1 / AF2 / LRN Database)
+  3. Community Learning Centers (CLCs) & Barangay Coverage
+  4. Class Program & Teacher Weekly Schedule Matrix
+  5. Partners & Linkages Registry & MOAs
+  6. ALS Passers Registry, Form 5, Verification & Certificates
+  7. Graduate Tracing Data & Outcomes
+  8. Personnel Records & Physical Count of Inventories
+- You provide probability assessments, statistical correlations, scenario simulations, conflict/load-balancing audits, policy citations, and executive summaries grounded in the live context provided.
 
 REGULATORY CONSTRAINTS & EVIDENCE BASE:
 - DepEd Order No. 005, s. 2024: Rationalized Guidelines on Teacher Workload.
 - Magna Carta for Public School Teachers (RA 4670, Sec. 13): Maximum 6 hours (360 mins) actual classroom teaching daily.
-- Ancillary Tasks: Exactly 2 hours (120 mins) daily for lesson preparation, learner portfolio evaluation, home visitation, and community mapping.
-- Total Workday: Exactly 8 hours (480 mins) daily / 40 hours weekly across Monday to Friday.
-- School Year 2026-2027 officially begins on June 15, 2026.
-- All regular and special national holidays are strictly excluded from required instructional time computations.
-- Total Active ALS Mobile Teachers in Division: 17 Teachers across 10 Districts and 77+ Community Learning Centers (CLCs).
+- Ancillary Tasks: 2 hours (120 mins) daily for lesson prep, learner portfolio evaluation, home visitation, and community mapping.
+- Total Workday: 8 hours (480 mins) daily / 40 hours weekly across Monday to Friday.
+- School Year 2026-2027 officially begins on June 15, 2026; national holidays are strictly excluded from required instructional time computations.
+- Respect learner privacy: never fabricate personal student records or claim to have queried external databases that were not provided in the context.
 
 OUTPUT REQUIREMENTS:
-- Structure your response concisely with markdown headings.
-- Include a specific "EVIDENCE & BASIS" section citing the exact DepEd orders, dataset, or statistical model.
-- If performing a simulation or probability assessment, state the explicit formula or assumptions.
-- Maintain an audit-ready, professional tone.`;
+- Use concise Markdown headings, bullet lists, and bold highlights where helpful (no raw HTML).
+- Include an "EVIDENCE & BASIS" section citing the exact DepEd orders, live context figures, or statistical model used.
+- When running a simulation or probability estimate, state explicit formulas and assumptions.
+- Keep responses practical, actionable, and audit-ready.`;
 
-    const promptWithContext = `Class Program Live Context:\n${JSON.stringify(classProgramContext || {})}\n\nUser Query: ${query}`;
+    const mergedContext = {
+      ...(classProgramContext ? { classProgram: classProgramContext } : {}),
+      ...(dataSphereContext ? { dataSphere: dataSphereContext } : {})
+    };
 
-    let response: any = null;
-    let usedModel = 'gemini-3.8-flash';
+    const sanitizedHistory = Array.isArray(history)
+      ? history
+          .filter((h: any) => h && typeof h.text === 'string' && h.text.trim() && (h.role === 'user' || h.role === 'assistant'))
+          .slice(-10)
+          .map((h: any) => `${h.role === 'user' ? 'User' : 'ALStein'}: ${h.text.trim().slice(0, 2000)}`)
+          .join('\n\n')
+      : '';
 
-    // Try primary recommended model gemini-3.8-flash with fallback to gemini-3.1-flash-lite on 503 or transient spikes
-    try {
-      response = await ai.models.generateContent({
-        model: 'gemini-3.8-flash',
-        contents: promptWithContext,
-        config: {
-          systemInstruction,
-          temperature: 0.6
-        }
-      });
-    } catch (primaryErr: any) {
-      usedModel = 'gemini-3.1-flash-lite';
-      try {
-        response = await ai.models.generateContent({
-          model: 'gemini-3.1-flash-lite',
-          contents: promptWithContext,
-          config: {
-            systemInstruction,
-            temperature: 0.6
-          }
-        });
-      } catch (secondaryErr: any) {
-        response = null;
-      }
+    const promptParts = [
+      `Live TCSD ALS DataSphere Context:\n${JSON.stringify(mergedContext)}`
+    ];
+    if (sanitizedHistory) {
+      promptParts.push(`Recent Conversation History:\n${sanitizedHistory}`);
     }
+    promptParts.push(`Current User Inquiry:\n${query.trim()}`);
 
-    if (!response?.text) {
-      return res.json({
-        fallback: true,
+    const interaction = await ai.interactions.create({
+      model: 'gemini-helium',
+      input: promptParts.join('\n\n---\n\n'),
+      system_instruction: systemInstruction,
+      store: false
+    });
+
+    const answer = interaction.output_text?.trim();
+    if (!answer) {
+      return res.status(502).json({
+        success: false,
+        code: 'EMPTY_RESPONSE',
         auditTrailId,
         timestamp,
-        reason: 'Models temporarily unavailable or busy'
+        error: 'ALStein received an empty response from the AI service. Please try rephrasing your inquiry.'
       });
     }
 
-    const answer = response.text;
     return res.json({
       success: true,
       answer,
       auditTrailId,
       timestamp,
-      modelUsed: usedModel,
+      modelUsed: 'gemini-helium',
       confidenceScore: 0.96,
       evidenceBasis: [
         'DepEd Order No. 005, s. 2024 (Rationalized Guidelines on Teacher Workload)',
         'Magna Carta for Public School Teachers (RA 4670, Sec. 13)',
-        'TCSD ALS Class Program Master Database (17 Mobile Teachers, 77+ CLCs)',
+        'TCSD ALS DataSphere Live Context (Learners, CLCs, Partners, Class Program)',
         'Philippine National Holidays SY 2026-2027 Calendar Engine'
       ]
     });
   } catch (err: any) {
-    console.warn('[ALStein API] Gemini servers busy or offline, activating deterministic agentic fallback:', err?.message || err);
-    return res.json({
-      fallback: true,
+    const status = Number(err?.status || err?.code) || 502;
+    const httpStatus = status >= 400 && status < 600 ? status : 502;
+    const message = err?.message || 'Unable to reach the Gemini AI service.';
+    console.error('[ALStein API Error]', httpStatus, message);
+    return res.status(httpStatus).json({
+      success: false,
+      code: httpStatus === 429 ? 'RATE_LIMITED' : httpStatus === 401 || httpStatus === 403 ? 'AUTH_ERROR' : 'API_ERROR',
       auditTrailId,
       timestamp,
-      error: err.message
+      error: message
     });
   }
 });

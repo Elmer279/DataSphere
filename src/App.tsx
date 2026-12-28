@@ -88,6 +88,9 @@ import { SettingsView } from './components/SettingsView';
 import { SettingsLogoView } from './components/SettingsLogoView';
 import { SettingsDocumentsView } from './components/SettingsDocumentsView';
 import { ElFabriXFloatingDrawer } from './components/ElFabriXFloatingDrawer';
+import { ALSteinAgentView } from './components/ALSteinAgentView';
+import { ALSteinChatbot } from './components/ALSteinChatbot';
+import alsteinAvatarImg from './assets/alstein_avatar.jpg';
 import { TarlacCityPopulation2024View } from './components/TarlacCityPopulation2024View';
 import { GeographicalLocationPartnersView } from './components/GeographicalLocationPartnersView';
 import { FirebasePersistenceHubModal } from './components/FirebasePersistenceHubModal';
@@ -113,6 +116,7 @@ export const DISTRICTS_WITHOUT_SETTINGS = new Set([
   'CLC Profile and Directory',
   'Community Learning Profile and Directory',
   'ALS Graduate Tracing Data',
+  'ALStein - TCSD ALS AI Agent',
 ]);
 
 export const DISTRICTS_WITHOUT_ADMIN_HUB = new Set([
@@ -134,6 +138,7 @@ export const DISTRICTS_WITHOUT_ADMIN_HUB = new Set([
   'Registry of TCSD Alternative Learning System (ALS) Passers',
   'Database on Learner Reference Number (LRN)',
   'Settings',
+  'ALStein - TCSD ALS AI Agent',
 ]);
 
 export default function App() {
@@ -173,7 +178,7 @@ export default function App() {
     }
   };
 
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'map' | 'learner' | 'identified-learners-af1' | 'population-2024' | 'barangay-profile' | 'reports' | 'admin' | 'settings' | 'learning-materials' | '201-file' | 'performance-rating' | 'clc-profile' | 'clc-prep' | 'class-program' | 'registration-af2' | 'data-enrollment' | 'tcsd-passers' | 'tcsd-lrn' | 'tcsd-reports' | 'tcsd-verification' | 'tcsd-certificates' | 'als-graduate-tracing' | 'partners-registry' | 'partners-documentation' | 'partners-geo-map'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'map' | 'learner' | 'identified-learners-af1' | 'population-2024' | 'barangay-profile' | 'reports' | 'admin' | 'settings' | 'learning-materials' | '201-file' | 'performance-rating' | 'clc-profile' | 'clc-prep' | 'class-program' | 'registration-af2' | 'data-enrollment' | 'tcsd-passers' | 'tcsd-lrn' | 'tcsd-reports' | 'tcsd-verification' | 'tcsd-certificates' | 'als-graduate-tracing' | 'partners-registry' | 'partners-documentation' | 'partners-geo-map' | 'alstein-agent'>('dashboard');
   const [selectedDistrict, setSelectedDistrict] = useState<string>('Overall Analytics');
   const [sidebarExpanded, setSidebarExpanded] = useState<boolean>(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
@@ -302,6 +307,17 @@ export default function App() {
       onSelect: () => handleSelectDistrict('ALS Graduate Tracing Data')
     },
     {
+      id: 'ALStein - TCSD ALS AI Agent',
+      label: 'ALStein - TCSD ALS AI Agent',
+      shortLabel: 'ALStein AI',
+      category: 'AI Agent',
+      keywords: 'alstein ai agent assistant chatbot analytics simulation probability correlation deped compliance',
+      onSelect: () => {
+        handleSelectDistrict('ALStein - TCSD ALS AI Agent');
+        setActiveTab('alstein-agent');
+      }
+    },
+    {
       id: 'Settings',
       label: 'Settings',
       shortLabel: 'Settings',
@@ -375,6 +391,9 @@ export default function App() {
     } else if (selectedDistrict === 'ALS Graduate Tracing Data') {
       moduleLabel = 'ALS Graduate Tracing Data';
       if (activeTab === 'als-graduate-tracing') subTabLabel = 'Graduate Tracing Registry';
+    } else if (selectedDistrict === 'ALStein - TCSD ALS AI Agent') {
+      moduleLabel = 'ALStein - TCSD ALS AI Agent';
+      subTabLabel = 'Interactive AI Workspace';
     } else if (selectedDistrict === 'Settings') {
       moduleLabel = 'Settings';
       if (activeTab === 'dashboard') subTabLabel = 'Logo';
@@ -626,13 +645,17 @@ export default function App() {
       if (activeTab !== 'als-graduate-tracing' && activeTab !== 'admin') {
         setActiveTab('als-graduate-tracing');
       }
+    } else if (selectedDistrict === 'ALStein - TCSD ALS AI Agent') {
+      if (activeTab !== 'alstein-agent') {
+        setActiveTab('alstein-agent');
+      }
     } else if (selectedDistrict === 'Settings') {
       if (activeTab !== 'settings' && activeTab !== 'dashboard' && activeTab !== 'map') {
         setActiveTab('dashboard');
       }
     } else if ((activeTab === 'partners-registry' || activeTab === 'partners-documentation') && selectedDistrict !== 'District B') {
       setActiveTab('dashboard');
-    } else if (activeTab === 'clc-profile' || activeTab === 'clc-prep' || activeTab === 'class-program' || activeTab === 'tcsd-passers' || activeTab === 'tcsd-lrn' || activeTab === 'tcsd-reports' || activeTab === 'tcsd-verification' || activeTab === 'tcsd-certificates' || activeTab === 'als-graduate-tracing') {
+    } else if (activeTab === 'clc-profile' || activeTab === 'clc-prep' || activeTab === 'class-program' || activeTab === 'tcsd-passers' || activeTab === 'tcsd-lrn' || activeTab === 'tcsd-reports' || activeTab === 'tcsd-verification' || activeTab === 'tcsd-certificates' || activeTab === 'als-graduate-tracing' || activeTab === 'alstein-agent') {
       setActiveTab('dashboard');
     }
   }, [selectedDistrict, activeTab]);
@@ -919,6 +942,32 @@ export default function App() {
             <span className="text-xs font-black tracking-tight font-mono hidden sm:inline">Firebase Cloud</span>
           </button>
 
+          {/* Global ALStein - TCSD ALS AI Agent Launcher Button in Header */}
+          <button
+            id="header-alstein-trigger-btn"
+            onClick={() => {
+              handleSelectDistrict('ALStein - TCSD ALS AI Agent');
+              setActiveTab('alstein-agent');
+            }}
+            title="Open ALStein - TCSD ALS AI Agent"
+            className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border transition-all shadow-sm cursor-pointer select-none group ${
+              selectedDistrict === 'ALStein - TCSD ALS AI Agent'
+                ? 'bg-white/25 border-white/60 text-white'
+                : 'bg-gradient-to-r from-blue-500/20 to-cyan-500/20 hover:from-blue-500/30 hover:to-cyan-500/30 border-blue-300/40 text-blue-100 hover:text-white'
+            }`}
+          >
+            <div className="relative w-5 h-5 rounded-md overflow-hidden border border-white/40 shrink-0">
+              <img
+                src={alsteinAvatarImg}
+                alt="ALStein"
+                className="w-full h-full object-cover"
+                referrerPolicy="no-referrer"
+              />
+              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 border border-[#002B6D]" />
+            </div>
+            <span className="text-xs font-black tracking-tight font-mono hidden sm:inline">ALStein</span>
+          </button>
+
           {/* Global ElFabriX Launcher Button in Header */}
           <button
             id="header-elfabrix-trigger-btn"
@@ -1179,7 +1228,7 @@ export default function App() {
           )}
           
           {/* A. Horizontal Tab Bar Navigation (Identical to top menu in image) */}
-          {selectedDistrict !== 'Overall Analytics' && selectedDistrict !== 'Database on Learner Reference Number (LRN)' && (
+          {selectedDistrict !== 'Overall Analytics' && selectedDistrict !== 'Database on Learner Reference Number (LRN)' && selectedDistrict !== 'ALStein - TCSD ALS AI Agent' && (
             <nav className="flex items-center gap-1.5 p-1 bg-white border border-slate-200/80 rounded-2xl w-full select-none self-start shadow-2xs overflow-x-auto scrollbar-none whitespace-nowrap flex-nowrap font-montserrat">
             <button
               onClick={() => { setActiveTab('dashboard'); setForceTriggerAddForm(false); }}
@@ -1708,6 +1757,15 @@ export default function App() {
               <ALSGraduateTracingView />
             )}
 
+            {activeTab === 'alstein-agent' && (
+              <ALSteinAgentView
+                learners={learners}
+                learningCenters={learningCenters}
+                partners={partners}
+                activeModule={selectedDistrict}
+              />
+            )}
+
             {activeTab === 'admin' && (
               <AdminHubView
                 selectedDistrict={selectedDistrict}
@@ -1730,6 +1788,22 @@ export default function App() {
         <p>© 2026 TCSD Alternative Learning System Operations DataSphere. All Rights Committed.</p>
         <p className="mt-2 sm:mt-0">DepEd Tarlac City schools division • Republic of the Philippines</p>
       </footer>
+
+      {/* Global Persistent ALStein - TCSD ALS AI Agent Floating Widget */}
+      {selectedDistrict !== 'ALStein - TCSD ALS AI Agent' && (
+        <ALSteinChatbot
+          activeModule={selectedDistrict}
+          dataSphereContext={{
+            totalLearners: learners.length,
+            totalLearningCenters: learningCenters.length,
+            totalPartners: partners.length
+          }}
+          onOpenFullView={() => {
+            handleSelectDistrict('ALStein - TCSD ALS AI Agent');
+            setActiveTab('alstein-agent');
+          }}
+        />
+      )}
 
       {/* Global Persistent ElFabriX AI Orchestrator Floating Action Button & Drawer */}
       <ElFabriXFloatingDrawer
