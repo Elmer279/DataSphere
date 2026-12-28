@@ -58,6 +58,55 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [copiedSA, setCopiedSA] = useState<boolean>(false);
   const [copiedGitClone, setCopiedGitClone] = useState<boolean>(false);
   const [copiedGitPush, setCopiedGitPush] = useState<boolean>(false);
+  const [copiedGitRemote, setCopiedGitRemote] = useState<boolean>(false);
+
+  // GitHub Repository & Version Control Settings (synced with imported repo Elmer279/DataSphere)
+  const DEFAULT_GITHUB_REPO = 'Elmer279/DataSphere';
+  const [githubRepo, setGithubRepo] = useState<string>(() => {
+    const saved = localStorage.getItem('githubRepo');
+    if (saved && saved.trim() && !saved.includes('TCSDALSDataSphere2026')) {
+      return saved.trim();
+    }
+    return DEFAULT_GITHUB_REPO;
+  });
+  const [githubBranch, setGithubBranch] = useState<string>(() => {
+    return localStorage.getItem('githubBranch')?.trim() || 'main';
+  });
+  const [gitCommitMessage, setGitCommitMessage] = useState<string>(() => {
+    return localStorage.getItem('gitCommitMessage') || 'chore: update TCSD ALS DataSphere settings and config';
+  });
+
+  const normalizedRepo = githubRepo
+    .trim()
+    .replace(/^https?:\/\/github\.com\//i, '')
+    .replace(/\.git$/i, '')
+    .replace(/^\/+|\/+$/g, '') || DEFAULT_GITHUB_REPO;
+  const normalizedBranch = githubBranch.trim() || 'main';
+  const safeCommitMessage = (gitCommitMessage.trim() || 'chore: sync DataSphere updates').replace(/"/g, '\\"');
+  const githubWebUrl = `https://github.com/${normalizedRepo}`;
+  const githubCloneUrl = `https://github.com/${normalizedRepo}.git`;
+  const gitRemoteCommand = `git remote set-url origin ${githubCloneUrl} || git remote add origin ${githubCloneUrl}`;
+  const gitPushCommand = `git add . && git commit -m "${safeCommitMessage}" && git push -u origin ${normalizedBranch}`;
+
+  const copyToClipboard = async (text: string, onCopied: (val: boolean) => void) => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
+    onCopied(true);
+    setTimeout(() => onCopied(false), 2500);
+  };
 
   // Google Drive & Sheets Live Integration States
   const [driveSearchQuery, setDriveSearchQuery] = useState<string>('Class Program');
@@ -97,6 +146,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     localStorage.setItem('appsScriptUrl', appsScriptUrl.trim());
     localStorage.setItem('classProgramSpreadsheetId', classProgramSpreadsheetId.trim());
     localStorage.setItem('classProgramAppsScriptUrl', classProgramAppsScriptUrl.trim());
+    localStorage.setItem('githubRepo', normalizedRepo);
+    localStorage.setItem('githubBranch', normalizedBranch);
+    localStorage.setItem('gitCommitMessage', gitCommitMessage.trim());
 
     if (onSpreadsheetIdChange) {
       onSpreadsheetIdChange(spreadsheetId.trim());
@@ -675,18 +727,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <h3 className="text-base font-extrabold text-slate-100 flex items-center gap-2">
                   GitHub Repository & Version Control
                 </h3>
-                <span className="bg-purple-500/20 text-purple-300 border border-purple-500/30 text-[9.5px] uppercase font-mono font-bold px-2 py-0.5 rounded-md flex items-center gap-1">
-                  <GitBranch className="w-3 h-3" /> main
+                <span className="bg-purple-500/20 text-purple-300 border border-purple-500/30 text-[9.5px] font-mono font-bold px-2 py-0.5 rounded-md flex items-center gap-1">
+                  <GitBranch className="w-3 h-3" /> {normalizedBranch}
                 </span>
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
-                Official source code repository, deployment pipelines, and version tracking for Tarlac City Schools Division ALS
+                Active source repository (<span className="text-purple-300 font-mono">{normalizedRepo}</span>), version tracking, and deployment sync for Tarlac City Schools Division ALS
               </p>
             </div>
           </div>
 
           <a
-            href="https://github.com/Elmer279/TCSDALSDataSphere2026"
+            href={githubWebUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="px-4 py-2 bg-slate-800 hover:bg-purple-900/50 text-purple-300 hover:text-white font-extrabold text-xs rounded-xl border border-purple-500/30 shadow-xs transition flex items-center gap-1.5 cursor-pointer shrink-0"
@@ -701,54 +753,102 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           
           {/* Target Repo Info */}
-          <div className="p-4 bg-slate-950/60 rounded-xl border border-slate-800/80 space-y-2">
-            <div className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-              <Code2 className="w-3.5 h-3.5 text-purple-400" />
-              Connected Repository
+          <div className="p-4 bg-slate-950/60 rounded-xl border border-slate-800/80 space-y-3">
+            <div className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5">
+                <Code2 className="w-3.5 h-3.5 text-purple-400" />
+                Connected Repository
+              </span>
+              <span className="text-[10px] font-semibold text-emerald-400 flex items-center gap-1.5 normal-case">
+                <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
+                Synced from GitHub
+              </span>
             </div>
             <div className="text-sm font-black text-slate-100 font-mono">
-              Elmer279 / TCSDALSDataSphere2026
+              {normalizedRepo.split('/').join(' / ')}
             </div>
-            <div className="text-xs text-slate-400">
-              Direct remote target for continuous build, pull requests, automated releases, and division archive backups.
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div className="sm:col-span-2">
+                <label className="block text-[10px] font-mono text-slate-400 uppercase mb-1">Owner / Repo</label>
+                <input
+                  type="text"
+                  value={githubRepo}
+                  onChange={(e) => setGithubRepo(e.target.value)}
+                  placeholder="Elmer279/DataSphere"
+                  className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg font-mono text-[11px] text-slate-100 focus:outline-none focus:border-purple-500"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-mono text-slate-400 uppercase mb-1">Branch</label>
+                <input
+                  type="text"
+                  value={githubBranch}
+                  onChange={(e) => setGithubBranch(e.target.value)}
+                  placeholder="main"
+                  className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-lg font-mono text-[11px] text-purple-300 focus:outline-none focus:border-purple-500"
+                />
+              </div>
             </div>
-            <div className="pt-2 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span className="text-xs font-semibold text-emerald-400">Remote origin configured & active</span>
+            <div className="text-[11px] text-slate-400">
+              Primary remote for pull requests, release tags, and Tarlac City ALS DataSphere source control.
             </div>
           </div>
 
-          {/* Clone URL with 1-Click Copy */}
-          <div className="p-4 bg-slate-950/60 rounded-xl border border-slate-800/80 space-y-2">
-            <div className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <Terminal className="w-3.5 h-3.5 text-sky-400" />
-                Git Clone URL (HTTPS)
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  navigator.clipboard.writeText('https://github.com/Elmer279/TCSDALSDataSphere2026.git');
-                  setCopiedGitClone(true);
-                  setTimeout(() => setCopiedGitClone(false), 2500);
-                }}
-                className="text-sky-400 hover:text-sky-300 font-bold flex items-center gap-1 cursor-pointer transition text-[10px]"
-              >
-                {copiedGitClone ? (
-                  <>
-                    <Check className="w-3 h-3 text-emerald-400" />
-                    <span className="text-emerald-400">Copied!</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3 h-3" />
-                    <span>Copy URL</span>
-                  </>
-                )}
-              </button>
+          {/* Clone URL & Remote Setup with 1-Click Copy */}
+          <div className="p-4 bg-slate-950/60 rounded-xl border border-slate-800/80 space-y-3">
+            <div className="space-y-1.5">
+              <div className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
+                <span className="flex items-center gap-1.5">
+                  <Terminal className="w-3.5 h-3.5 text-sky-400" />
+                  Git Clone URL (HTTPS)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => copyToClipboard(githubCloneUrl, setCopiedGitClone)}
+                  className="text-sky-400 hover:text-sky-300 font-bold flex items-center gap-1 cursor-pointer transition text-[10px]"
+                >
+                  {copiedGitClone ? (
+                    <>
+                      <Check className="w-3 h-3 text-emerald-400" />
+                      <span className="text-emerald-400">Copied!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3 h-3" />
+                      <span>Copy URL</span>
+                    </>
+                  )}
+                </button>
+              </div>
+              <div className="p-2 bg-slate-900 border border-slate-800 rounded-lg font-mono text-[11px] text-sky-300 select-all truncate">
+                {githubCloneUrl}
+              </div>
             </div>
-            <div className="p-2 bg-slate-900 border border-slate-800 rounded-lg font-mono text-[11px] text-sky-300 select-all truncate">
-              https://github.com/Elmer279/TCSDALSDataSphere2026.git
+
+            <div className="space-y-1.5">
+              <div className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
+                <span>Configure Remote Origin</span>
+                <button
+                  type="button"
+                  onClick={() => copyToClipboard(gitRemoteCommand, setCopiedGitRemote)}
+                  className="text-sky-400 hover:text-sky-300 font-bold flex items-center gap-1 cursor-pointer transition text-[10px]"
+                >
+                  {copiedGitRemote ? (
+                    <>
+                      <Check className="w-3 h-3 text-emerald-400" />
+                      <span className="text-emerald-400">Copied!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3 h-3" />
+                      <span>Copy</span>
+                    </>
+                  )}
+                </button>
+              </div>
+              <div className="p-2 bg-slate-900 border border-slate-800 rounded-lg font-mono text-[10.5px] text-slate-300 select-all overflow-x-auto whitespace-nowrap">
+                {gitRemoteCommand}
+              </div>
             </div>
             <div className="text-[11px] text-slate-400">
               Use with standard git CLI or IDEs (VS Code, Cursor, WebStorm).
@@ -766,11 +866,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
             <button
               type="button"
-              onClick={() => {
-                navigator.clipboard.writeText('git add . && git commit -m "feat: sync TCSD ALS DataSphere ecosystem updates" && git push -u origin main');
-                setCopiedGitPush(true);
-                setTimeout(() => setCopiedGitPush(false), 2500);
-              }}
+              onClick={() => copyToClipboard(gitPushCommand, setCopiedGitPush)}
               className="px-3 py-1 bg-purple-600 hover:bg-purple-500 text-white font-extrabold text-[11px] rounded-lg transition flex items-center gap-1.5 cursor-pointer shadow-xs"
             >
               {copiedGitPush ? (
@@ -787,13 +883,26 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </button>
           </div>
 
+          <div className="space-y-1.5">
+            <label className="block text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider">
+              Commit Message
+            </label>
+            <input
+              type="text"
+              value={gitCommitMessage}
+              onChange={(e) => setGitCommitMessage(e.target.value)}
+              placeholder="chore: update TCSD ALS DataSphere settings and config"
+              className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg font-mono text-[11px] text-slate-100 focus:outline-none focus:border-purple-500"
+            />
+          </div>
+
           <div className="p-2.5 bg-slate-950 border border-slate-800 rounded-lg font-mono text-[11px] text-emerald-400 select-all overflow-x-auto whitespace-pre">
-            git add . && git commit -m "feat: sync TCSD ALS DataSphere ecosystem updates" && git push -u origin main
+            {gitPushCommand}
           </div>
 
           <div className="text-[11px] text-slate-400 flex items-center gap-2">
             <Info className="w-3.5 h-3.5 text-purple-400 shrink-0" />
-            <span>Sensitive service keys and local credentials are automatically excluded by <code className="text-slate-300 bg-slate-900 px-1 py-0.5 rounded">.gitignore</code>.</span>
+            <span>Sensitive keys, OAuth secrets, and local credentials are kept out of git via <code className="text-slate-300 bg-slate-900 px-1 py-0.5 rounded">.env.example</code> and <code className="text-slate-300 bg-slate-900 px-1 py-0.5 rounded">.gitignore</code>. Click <strong>Save &amp; Apply Settings</strong> above to persist custom repo details.</span>
           </div>
         </div>
 
